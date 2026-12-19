@@ -11,7 +11,7 @@ html, body {
   font-family: Roboto, "Droid Sans", Arial, sans-serif;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
-  overflow: hidden;
+  overflow-x: hidden;
 }
 
 #status {
@@ -43,7 +43,9 @@ html, body {
   top: 27px;
   left: 0;
   right: 0;
-  bottom: 0;
+  /* 2 px de mas: asi la pagina se puede desplazar y el navegador esconde su
+     barra (modo pantalla completa de Lightning). Sin scroll no la esconde. */
+  bottom: -2px;
 }
 
 .btn {

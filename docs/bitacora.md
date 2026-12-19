@@ -233,3 +233,47 @@ de verificar.
 - Acciones reales (abrir apps, atajos, multimedia) con adaptadores por sistema.
 - Reconexión automática tras reinicio del agente o de la tablet.
 - Rotar el token: el actual ha quedado escrito en la salida de una sesión de trabajo.
+
+---
+
+## 2026-12-19 (séptimo) — Acciones reales (Maps/Calc) y pantalla casi completa
+
+### Hecho
+
+1. **`app.open` con lista blanca en el agente**: `apps` en la configuración mapea `target` → adaptador
+   por sistema (`linux`/`windows`), con `url` (se abre con `xdg-open`) o `cmd` (se parte con `shlex`).
+   Botones nuevos: **Maps** y **Calc**.
+2. Instalado **galculator** (extra) como calculadora ligera para Linux.
+3. **Pantalla completa**: instalado **Lightning Browser 4.5.1** (`acr.browser.lightning`, F-Droid,
+   APK de 2,7 MB, `adb install`), con *Hide status bar while browsing*, *Full-screen mode* y *Black
+   status bar* activados en `Settings → Display Settings`.
+4. Agente: cabeceras `no-store` en los ficheros estáticos (el navegador servía el panel viejo) y
+   `session_env()` para lanzar apps gráficas con el socket de Wayland.
+
+### Evidencia
+
+- Toques reales en la tablet (`adb shell input tap`) registrados por el agente:
+  `pulsacion maps pagina=principal accion=app.open -> ok` y `pulsacion calc … -> ok`.
+- En el escritorio: ventana de Chrome con título **«Google Maps»** y proceso `galculator` vivo con
+  ventana de clase `galculator` (`hyprctl clients`).
+- Pruebas: **13/13** en verde (4 nuevas para `app.open`: URL, comando, destino desconocido, adaptador
+  vacío — con `launcher` inyectado, sin abrir nada).
+- Medido: chrome del navegador **115 px → 44 px**; alto útil del panel **485 → 555 px**.
+
+### Lo que no salió, y por qué
+
+- **Lightning no esconde su barra de direcciones**: su «full-screen mode» la oculta al desplazar, y el
+  panel no tiene scroll. Probado con hueco al final + `window.scrollTo`: no funciona. Sin gesto real,
+  no hay forma. Y **Android 4.2.2 no tiene modo inmersivo** (es de 4.4), así que los 44 px restantes
+  solo caen con una app propia (WebView) — tarea de Fase D.
+- **Galculator nacía muerto** (`<defunct>`) cuando lo lanzaba el agente: al no haber `WAYLAND_DISPLAY`
+  en su entorno, GTK no encontraba el compositor. Arreglado con `session_env()`.
+- **El navegador enseñaba el panel viejo**: sin `Cache-Control`, el WebView servía de caché. Arreglado
+  con `no-store` en estáticos.
+- **`am start` con `&` en la URL** partía la orden en el shell del dispositivo: hay que entrecomillar
+  la URL dentro de la orden de `adb shell`.
+
+### Pendiente
+
+- Fase D: app WebView propia para cero cromo, arranque automático del agente y reconexión.
+- Cerrar las pestañas de más que han quedado abiertas en Lightning durante las pruebas.

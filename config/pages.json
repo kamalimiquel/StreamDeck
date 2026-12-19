@@ -10,9 +10,9 @@
       "id": "principal",
       "title": "Principal",
       "buttons": [
-        { "slot": 1, "id": "prueba", "label": "Prueba", "hint": "sin efecto", "action": { "type": "test.ping" } },
-        { "slot": 2, "id": "hora", "label": "Hora", "hint": "del agente", "action": { "type": "test.clock" } },
-        { "slot": 3, "id": "libre-3", "label": "—", "hint": "sin asignar", "disabled": true },
+        { "slot": 1, "id": "maps", "label": "Maps", "hint": "google maps", "action": { "type": "app.open", "target": "maps" } },
+        { "slot": 2, "id": "calc", "label": "Calc", "hint": "calculadora", "action": { "type": "app.open", "target": "calc" } },
+        { "slot": 3, "id": "hora", "label": "Hora", "hint": "del agente", "action": { "type": "test.clock" } },
         { "slot": 4, "id": "libre-4", "label": "—", "hint": "sin asignar", "disabled": true },
         { "slot": 5, "id": "libre-5", "label": "—", "hint": "sin asignar", "disabled": true },
         { "slot": 6, "id": "libre-6", "label": "—", "hint": "sin asignar", "disabled": true },
@@ -29,7 +29,7 @@
       "title": "Página 2",
       "buttons": [
         { "slot": 1, "id": "volver", "label": "Volver", "hint": "principal", "action": { "type": "page.goto", "page": "principal" } },
-        { "slot": 2, "id": "prueba-2", "label": "Prueba", "hint": "sin efecto", "action": { "type": "test.ping" } },
+        { "slot": 2, "id": "prueba", "label": "Prueba", "hint": "sin efecto", "action": { "type": "test.ping" } },
         { "slot": 3, "id": "libre2-3", "label": "—", "hint": "sin asignar", "disabled": true },
         { "slot": 4, "id": "libre2-4", "label": "—", "hint": "sin asignar", "disabled": true },
         { "slot": 5, "id": "libre2-5", "label": "—", "hint": "sin asignar", "disabled": true },

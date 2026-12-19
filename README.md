@@ -46,6 +46,13 @@ Reglas de diseño ya acordadas:
 | `docs/inventario/` | Inventarios de paquetes de la tablet, con fecha. |
 | `docs/origen-tabdeck.md` | Copia literal de la especificación original *TabDeck*, como histórico. |
 
+## En la tablet
+
+- Navegador: **Lightning Browser 4.5.1** (`acr.browser.lightning`, F-Droid) con *Hide status bar while
+  browsing*, *Full-screen mode* y *Black status bar*: deja el panel en ~555 de los 600 px de alto.
+- Se abre con `adb shell "am start -a android.intent.action.VIEW -d '<url con ?t=token>' acr.browser.lightning"`.
+- Acciones reales ya funcionando: **Maps** (Chrome con Google Maps) y **Calc** (`galculator`).
+
 ## Licencia
 
 MIT — ver [`LICENSE`](LICENSE). Cubre código y documentación. Si la documentación prefiere licencia

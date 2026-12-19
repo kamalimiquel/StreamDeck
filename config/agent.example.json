@@ -5,5 +5,15 @@
   "tablet_serial": "3004e0b32d129100",
   "host_name": "Escritorio",
   "dock_check": "adb",
-  "pages_file": "config/pages.json"
+  "pages_file": "config/pages.json",
+  "apps": {
+    "maps": {
+      "linux": { "url": "https://www.google.com/maps" },
+      "windows": { "url": "https://www.google.com/maps" }
+    },
+    "calc": {
+      "linux": { "cmd": "galculator" },
+      "windows": { "cmd": "calc.exe" }
+    }
+  }
 }

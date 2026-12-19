@@ -22,6 +22,7 @@ import argparse
 import hmac
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -33,11 +34,20 @@ from urllib.parse import parse_qs, urlparse
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PANEL_DIR = os.path.join(ROOT, "panel")
 
-# Lista cerrada de acciones. Fase C: solo pruebas seguras, nada toca el sistema.
+# Lista cerrada de acciones. `app.open` solo abre lo que este en cfg["apps"].
 SAFE_ACTIONS = {
     "test.ping": "prueba segura: no se ha ejecutado nada",
     "test.clock": None,  # devuelve la hora del agente
+    "app.open": None,    # resuelve cfg["apps"][target] y lo abre
 }
+
+
+def platform_key():
+    if sys.platform.startswith("win"):
+        return "windows"
+    if sys.platform == "darwin":
+        return "macos"
+    return "linux"
 
 STATIC_TYPES = {
     ".html": "text/html; charset=utf-8",
@@ -105,6 +115,7 @@ class State:
         )
         self.last_press = None
         self.press_count = 0
+        self.launcher = None  # inyectable en pruebas
         self.started = time.time()
         self._log_lock = threading.Lock()
 
@@ -125,7 +136,7 @@ class State:
         action = btn.get("action") or {}
         self.press_count += 1
         self.last_press = {"id": button_id, "at": time.time(), "action": action.get("type")}
-        outcome = run_action(action)
+        outcome = run_action(action, self.cfg, self.launcher)
         self.log("pulsacion %-16s pagina=%-10s accion=%-10s -> %s"
                  % (button_id, page_id, action.get("type"), outcome["result"]))
         return (200 if outcome["result"] == "ok" else 409), outcome
@@ -142,14 +153,67 @@ class State:
         }
 
 
-def run_action(action):
-    """Lista cerrada: devuelve siempre un dict con result/detail."""
+def run_action(action, cfg=None, launcher=None):
+    """Lista cerrada: devuelve siempre un dict con result/detail.
+
+    `launcher` se inyecta en las pruebas para no abrir programas de verdad.
+    """
     kind = action.get("type")
     if kind not in SAFE_ACTIONS:
         return {"result": "error", "detail": "accion no autorizada: %r" % kind}
     if kind == "test.clock":
         return {"result": "ok", "detail": "hora del agente: " + time.strftime("%H:%M:%S")}
+    if kind == "app.open":
+        return open_app(action.get("target"), cfg or {}, launcher)
     return {"result": "ok", "detail": SAFE_ACTIONS[kind]}
+
+
+def open_app(target, cfg, launcher=None):
+    """Abre una aplicacion o una URL de la lista blanca del agente."""
+    apps = cfg.get("apps") or {}
+    if not target or target not in apps:
+        return {"result": "error", "detail": "aplicacion no autorizada: %r" % target}
+    adap = (apps[target] or {}).get(platform_key())
+    if not adap:
+        return {"result": "error", "detail": "sin adaptador para %s en %r" % (platform_key(), target)}
+    if adap.get("url"):
+        cmd = ["xdg-open", adap["url"]] if platform_key() != "windows" else ["cmd", "/c", "start", "", adap["url"]]
+        nombre = adap["url"]
+    elif adap.get("cmd"):
+        cmd = shlex.split(adap["cmd"], posix=(platform_key() != "windows"))
+        nombre = adap["cmd"]
+    else:
+        return {"result": "error", "detail": "adaptador vacio para %r" % target}
+    run = launcher or default_launcher
+    try:
+        run(cmd)
+    except Exception as exc:  # noqa: BLE001
+        return {"result": "error", "detail": "no se pudo abrir %r: %s" % (target, exc)}
+    return {"result": "ok", "detail": "abriendo %s (%s)" % (target, nombre)}
+
+
+def session_env():
+    """Entorno para lanzar apps graficas aunque el agente se haya arrancado sin
+    sesion (p. ej. desde un shell sin WAYLAND_DISPLAY): busca el socket de
+    Wayland del usuario y lo pone."""
+    env = os.environ.copy()
+    runtime = env.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
+    env["XDG_RUNTIME_DIR"] = runtime
+    env.setdefault("DBUS_SESSION_BUS_ADDRESS", "unix:path=%s/bus" % runtime)
+    if not env.get("WAYLAND_DISPLAY") and not env.get("DISPLAY"):
+        try:
+            sockets = sorted(f for f in os.listdir(runtime) if f.startswith("wayland-") and not f.endswith(".lock"))
+        except OSError:
+            sockets = []
+        if sockets:
+            env["WAYLAND_DISPLAY"] = sockets[0]
+    return env
+
+
+def default_launcher(cmd):
+    subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     env=session_env())
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -177,6 +241,11 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", STATIC_TYPES.get(ext, "application/octet-stream"))
         self.send_header("Content-Length", str(len(body)))
+        # Sin cache: el navegador de la tablet se queda con la version vieja del
+        # panel y hay que reiniciarlo a mano. Mejor refetch siempre.
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
         self.end_headers()
         self.wfile.write(body)
 

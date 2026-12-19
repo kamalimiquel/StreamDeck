@@ -147,5 +147,43 @@ class AgentTest(unittest.TestCase):
         self.assertIn(b"Maquina de prueba", body)
 
 
+class AppOpenTest(unittest.TestCase):
+    """app.open: lista blanca en el agente y comando que se construye."""
+
+    cfg = {
+        "apps": {
+            "maps": {"linux": {"url": "https://www.google.com/maps"},
+                     "windows": {"url": "https://www.google.com/maps"}},
+            "calc": {"linux": {"cmd": "galculator"}, "windows": {"cmd": "calc.exe"}},
+            "roto": {"linux": {}},
+        }
+    }
+
+    def setUp(self):
+        self.calls = []
+        self.launcher = lambda cmd: self.calls.append(cmd)
+
+    def test_url_va_por_xdg_open(self):
+        out = agent.run_action({"type": "app.open", "target": "maps"}, self.cfg, self.launcher)
+        self.assertEqual(out["result"], "ok")
+        self.assertEqual(self.calls, [["xdg-open", "https://www.google.com/maps"]])
+
+    def test_cmd_se_parte_en_argumentos(self):
+        out = agent.run_action({"type": "app.open", "target": "calc"}, self.cfg, self.launcher)
+        self.assertEqual(out["result"], "ok")
+        self.assertEqual(self.calls, [["galculator"]])
+
+    def test_objetivo_desconocido_no_ejecuta_nada(self):
+        out = agent.run_action({"type": "app.open", "target": "terminal"}, self.cfg, self.launcher)
+        self.assertEqual(out["result"], "error")
+        self.assertIn("no autorizada", out["detail"])
+        self.assertEqual(self.calls, [])
+
+    def test_adaptador_vacio_es_error(self):
+        out = agent.run_action({"type": "app.open", "target": "roto"}, self.cfg, self.launcher)
+        self.assertEqual(out["result"], "error")
+        self.assertEqual(self.calls, [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

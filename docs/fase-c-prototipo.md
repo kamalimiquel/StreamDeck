@@ -12,9 +12,49 @@ no proyectado.
 | `agent/streamdeck_agent.py` | Agente HTTP: sirve el panel, valida el token, recibe pulsaciones y comprueba si la tablet está enchufada a este ordenador. |
 | `config/pages.json` | Páginas y botones (12 por página, `slot` 1-12). |
 | `config/agent.example.json` | Plantilla de configuración del agente. El fichero real es `config/agent.local.json`, **ignorado por git** porque lleva el token y datos de la red de casa. |
-| `tests/test_agent.py` | 9 pruebas sobre el servidor real (HTTP de verdad, sin mocks). |
+| `tests/test_agent.py` | 13 pruebas sobre el servidor real (HTTP de verdad, sin mocks). |
 
-## Cómo se arranca
+## Pantalla completa: qué se ha conseguido y qué no
+
+Medido en la tablet el 2026-12-19, comparando navegadores:
+
+| Navegador | Chrome de Android que ocupa | Alto útil del panel |
+|---|---|---|
+| Navegador de Samsung (`com.android.browser`) | barra de pestañas + barra de dirección + barra de estado del sistema ≈ **115 px** | ~485 px |
+| **Lightning 4.5.1** (`acr.browser.lightning`, F-Droid) con *Hide status bar while browsing* y *Full-screen mode* | **una barra de 44 px** | **~555 px** |
+| Objetivo (cero barra) | 0 | 600 px |
+
+Lo que se ha hecho:
+
+- Instalado **Lightning Browser 4.5.1** (`acr.browser.lightning`, F-Droid, `adb install`, ~2,7 MB) porque el
+  navegador de serie no tiene ninguna opción de pantalla completa.
+- En `Settings → Display Settings`: **Hide status bar while browsing** ✔ (quita la barra de estado de
+  Android), **Full-screen mode** ✔, **Black status bar** ✔ (para que combine con el panel oscuro).
+- El panel se ha ajustado para aprovechar los 555 px (la rejilla ocupa lo que queda bajo su barra).
+
+Lo que **no** se ha conseguido y por qué:
+
+- Lightning deja su barra de direcciones: su «full-screen mode» la esconde solo al **desplazar** la
+  página, y el panel no tiene scroll (cabe entero). Probado a forzar scroll con un hueco al final y
+  `window.scrollTo`: no la esconde. Sin *gesture* real, no hay manera.
+- **Android 4.2.2 no tiene modo inmersivo** (llegó en 4.4): ningún navegador puede ocultar la barra de
+  direcciones por sí mismo salvo que su interfaz lo permita, y aquí la que permite (Lightning) exige
+  el gesto de scroll.
+- Los 44 px restantes solo desaparecen con **una app propia** (WebView a pantalla completa, sin barra
+  ninguna). Eso exige SDK de Android y compilar un APK — queda como tarea de Fase D.
+
+## Cómo se abre en la tablet
+
+```bash
+adb shell "am start -a android.intent.action.VIEW -d 'http://<ip-escritorio>:8770/?t=<token>' acr.browser.lightning"
+```
+
+- Ojo con las comillas: la URL va entrecomillada para el shell del **dispositivo**; si se pasa suelta,
+  el `&` de la query parte la orden y `am` se queja de que no encuentra el paquete.
+- Cada `am start` con una URL distinta abre **pestaña nueva**; usar siempre la misma URL (el agente ya
+  manda `no-store`, así que no hace falta añadir un `&v=` para refrescar).
+
+## Cómo se arranca el agente
 
 ```bash
 cp config/agent.example.json config/agent.local.json    # y editar token / host_name
@@ -22,12 +62,28 @@ chmod 600 config/agent.local.json
 /usr/bin/python3 agent/streamdeck_agent.py --config config/agent.local.json
 ```
 
-En la tablet, abrir (el `t` es el token):
+## Acciones reales (`app.open`)
 
-```bash
-adb shell am start -a android.intent.action.VIEW \
-  -d "http://<ip-del-escritorio>:8770/?t=<token>" com.android.browser
+Los botones **Maps** y **Calc** abren cosas de verdad en el ordenador del dock. La lista blanca vive en
+la configuración **del agente**, no en la tablet:
+
+```json
+"apps": {
+  "maps": { "linux": { "url": "https://www.google.com/maps" },
+            "windows": { "url": "https://www.google.com/maps" } },
+  "calc": { "linux": { "cmd": "galculator" }, "windows": { "cmd": "calc.exe" } }
+}
 ```
+
+- `url` se abre con `xdg-open` (o `start` en Windows); `cmd` se lanza partido en argumentos con `shlex`.
+- Un `target` que no esté en `apps` es un **error 409** y no se ejecuta nada.
+- Probado de verdad: pulsar **Maps** deja en el escritorio una ventana de Chrome con título
+  *«Google Maps»*; pulsar **Calc** arranca `galculator` (proceso vivo y ventana con clase `galculator`).
+- **Trampa de la sesión gráfica:** si el agente no se arranca desde la sesión del escritorio (por
+  ejemplo desde un shell sin `WAYLAND_DISPLAY`), las apps gráficas nacen y mueren al instante
+  (`[galculator] <defunct>`). El agente rellena el entorno en `session_env()` buscando el socket
+  `wayland-*` en `XDG_RUNTIME_DIR`. Sin eso, Chrome «funcionaba» solo porque ya estaba abierto.
+
 
 ## API
 
@@ -44,8 +100,9 @@ Códigos: `401` token inválido, `400` botón desconocido, `409` acción no auto
 
 - La tablet **nunca envía comandos**: envía el `id` de un botón. El agente lo resuelve contra su propia
   configuración; un id que no exista es un `400` y no se ejecuta nada.
-- `run_action()` es una **lista cerrada**: hoy solo `test.ping` y `test.clock`. Aunque alguien edite el
-  JSON y ponga `shell.run`, el agente responde `409` (hay una prueba que lo verifica).
+- `run_action()` es una **lista cerrada**: `test.ping`, `test.clock` y `app.open` (solo con destinos de
+  `apps`). Aunque alguien edite el JSON y ponga `shell.run`, el agente responde `409` (hay pruebas que
+  lo verifican).
 - El token se compara con `hmac.compare_digest` y no se escribe en el registro: el log de acceso
   recorta la query (`(query oculta)`).
 - El servidor estático solo sirve ficheros de `panel/` (hay prueba de intento de salir con `..%2f`).
@@ -68,9 +125,9 @@ tiene enchufada. Medido en vivo: `{"host": "Escritorio", "active": true, "dock":
 
 ## Cortes conocidos
 
-- El navegador se come unos **100 px** de arriba (barra de pestañas y de dirección): de 600 px quedan
-  ~500 para la rejilla. Para pantalla completa hace falta un WebView/APK (Fase D) — Android 4.2.2 no
-  tiene modo inmersivo.
+- El navegador se come **44 px** arriba con Lightning (antes eran ~115 px con el de Samsung): de 600 px
+  quedan ~555 para la rejilla. Llegar a cero exige un WebView propio (Fase D); Android 4.2.2 no tiene
+  modo inmersivo.
 - El token viaja en la URL: se guarda en `localStorage` para no teclearlo al reabrir, pero queda en el
   historial del navegador. Aceptable en LAN; para la Fase D, sesión con cookie o WebView propio.
 - Sin reconexión automática si el agente se reinicia a mitad: el panel reintenta `/api/status` cada 3 s
