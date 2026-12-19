@@ -103,6 +103,25 @@ html, body {
 .key.disabled .label { color: #4a5057; }
 .key.disabled .hint { color: #3c4147; }
 
+/* Con icono: el dibujo arriba y la etiqueta abajo, para que se reconozca la app. */
+.key .ico {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  width: 58px;
+  height: 58px;
+  margin-left: -29px;
+}
+.key.has-icon .label {
+  top: auto;
+  bottom: 18px;
+  margin-top: 0;
+  font-size: 20px;
+  line-height: 24px;
+  text-align: center;
+}
+.key.has-icon .hint { display: none; }
+
 .key.pending { background: #3a3320; border-color: #8a6d1f; }
 .key.ok { background: #1e3a2b; border-color: #3f8f63; }
 .key.error { background: #3d1f1f; border-color: #9b4b4b; }

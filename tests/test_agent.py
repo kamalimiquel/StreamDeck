@@ -43,6 +43,10 @@ class AgentTest(unittest.TestCase):
             "host_name": "Maquina de prueba",
             "dock_check": "off",
             "pages_file": os.path.join(ROOT, "config", "pages.json"),
+            "apps": {
+                "maps": {"linux": {"url": "https://www.google.com/maps"}},
+                "calc": {"linux": {"cmd": "galculator"}},
+            },
         }
         fd, cls.cfg_path = tempfile.mkstemp(suffix=".json")
         with os.fdopen(fd, "w") as fh:
@@ -59,6 +63,11 @@ class AgentTest(unittest.TestCase):
         os.unlink(cls.cfg_path)
 
     # --- utilidades -------------------------------------------------------
+    def setUp(self):
+        # Cada prueba empieza sin memoria de pulsaciones: si no, el antirrebote
+        # de 800 ms hace que una prueba interfiera con la siguiente.
+        self.state._last.clear()
+
     def url(self, path):
         return "http://127.0.0.1:%d%s" % (self.port, path)
 
@@ -145,6 +154,26 @@ class AgentTest(unittest.TestCase):
         status, body = self.get("/api/status?t=" + TOKEN, token=None)
         self.assertEqual(status, 200)
         self.assertIn(b"Maquina de prueba", body)
+
+    def test_iconos_se_sirven(self):
+        for nombre in ("maps", "calc", "clock", "next"):
+            status, body = self.get("/icons/%s.png" % nombre)
+            self.assertEqual(status, 200)
+            self.assertTrue(body.startswith(b"\x89PNG"), "%s no es un PNG" % nombre)
+
+    def test_toque_repetido_no_ejecuta_dos_veces(self):
+        llamadas = []
+        self.state.launcher = llamadas.append
+        try:
+            s1, d1 = self.post("/api/press", {"id": "maps"})
+            s2, d2 = self.post("/api/press", {"id": "maps"})
+        finally:
+            self.state.launcher = None
+        self.assertEqual(s1, 200)
+        self.assertEqual(d1["result"], "ok")
+        self.assertEqual(s2, 200)
+        self.assertIn("duplicada", d2["detail"])
+        self.assertEqual(len(llamadas), 1)
 
 
 class AppOpenTest(unittest.TestCase):

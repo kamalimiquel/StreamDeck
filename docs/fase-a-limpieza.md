@@ -31,6 +31,38 @@ bash scripts/limpieza-tablet.sh revertir            # vuelve a activar lo del re
 - No se desinstala nada (`pm uninstall`) en esta fase: primero funciona desactivado, y si la tablet
   lleva días estable, se decide.
 
+## Por qué esto no se ha podido ejecutar (2026-12-19)
+
+Se intentó con el grupo1 y **no funciona en esta tablet**: en la SM-T110 (Samsung 4.2.2) el usuario
+`shell` no puede cambiar el estado de los paquetes. Cada `pm disable`, `pm disable-user` y `pm enable`
+responde con un **volcado de estado completo** (bugreport de ~39 s, decenas de miles de líneas) y deja
+el paquete como estaba:
+
+```
+$ adb shell "pm disable com.android.dreams.basic"
+========================================================
+== dumpstate: 2026-12-19 21:00:12
+...  (95.686 lineas)
+$ adb shell pm list packages -d      # sigue vacio: 0 desactivados
+```
+
+Probado con tres paquetes distintos y con `pm enable` (que tampoco cambia nada): no es un nombre mal
+escrito, es que el comando no está permitido. Sin root no hay forma de hacerlo desde ADB, y la
+especificación descarta el root.
+
+**Lo que sí queda:**
+
+1. **A mano, desde la tablet**: Ajustes → Administrador de aplicaciones → app → *Desactivar*. Es la vía
+   oficial, es reversible y funciona sin root. Para las apps que más RAM comen (Google Play Services,
+   Play Store, Search, el widget de AccuWeather, Chrome) son ~4 toques por app.
+2. `am force-stop <paquete>` **sí funciona** por adb, pero solo mata el proceso: vuelve a arrancar solo.
+3. El script se niega a seguir en esta ROM: detecta el `dumpstate` y para con el mensaje, en vez de
+   apuntar «ok» cuando no ha hecho nada.
+
+Medido antes de intentarlo: los que más RAM ocupan eran `system_server` (68 MB), Lightning (40 MB),
+Ajustes (36 MB), Chrome (22 MB), el teclado (22 MB), `system_server` UI (22 MB), el lanzador (22 MB),
+`gapps`/`gms`/`vending` (~17 MB cada uno) y el widget de AccuWeather (16 MB).
+
 ## Qué se espera ganar (a medir)
 
 - RAM libre: línea base de hoy **~359 MB libres** de 835 MB totales (medida justo antes de la propuesta).

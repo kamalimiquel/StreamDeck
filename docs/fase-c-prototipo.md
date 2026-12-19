@@ -43,6 +43,20 @@ Lo que **no** se ha conseguido y por qué:
 - Los 44 px restantes solo desaparecen con **una app propia** (WebView a pantalla completa, sin barra
   ninguna). Eso exige SDK de Android y compilar un APK — queda como tarea de Fase D.
 
+## Iconos y antirrebote
+
+- Cada botón puede llevar `"icon": "maps"` y el panel pinta `panel/icons/maps.png` encima de la
+  etiqueta. Los iconos son SVG propios (`panel/icons/*.svg`) convertidos a PNG de 96 px con
+  `magick -background none x.svg -resize 96x96 x.png`: nada copiado de las apps, así que el repo sigue
+  siendo MIT sin dudas.
+- **Un toque = una acción.** Antes se abrían dos Maps o dos calculadoras porque el botón escuchaba
+  `touchstart` **y** `click`: el mismo toque disparaba dos POST. Ahora se elige un solo camino
+  (`touchstart` si hay pantalla táctil, `click` si no), el antirrebote del cliente es de 800 ms y el
+  agente, por su cuenta, **ignora una pulsación del mismo botón repetida en menos de 800 ms**
+  (`dedupe_ms` en la configuración). Comprobado: un toque en Calc deja **un** proceso `galculator`
+  (antes quedaban dos), y el registro muestra una sola línea `pulsacion calc`.
+
+
 ## Cómo se abre en la tablet
 
 ```bash

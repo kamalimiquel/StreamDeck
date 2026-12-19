@@ -31,6 +31,21 @@ paquetes_de() {  # paquetes_de grupo1 | grupo2
 comprobar() {
   "$ADB" get-state >/dev/null 2>&1 || { echo "ERROR: no hay tablet conectada por adb" >&2; exit 2; }
   [ -f "$LISTA" ] || { echo "ERROR: falta $LISTA" >&2; exit 2; }
+  # En la SM-T110 (Samsung 4.2.2) el shell NO puede cambiar el estado de los
+  # paquetes: `pm disable/enable` responde con un volcado de estado de 39 s y deja
+  # todo igual. Se comprueba antes de intentarlo con la lista entera.
+  local salida
+  salida=$("$ADB" shell pm enable com.android.dreams.basic </dev/null 2>&1 | head -20)
+  if echo "$salida" | grep -q "dumpstate"; then
+    cat >&2 <<'MSG'
+ERROR: este firmware no deja desactivar paquetes desde el shell.
+       `pm enable/disable` en la SM-T110 responde con un bugreport (dumpstate) y no
+       cambia nada: hace falta root, que la especificación descarta.
+       Vía alternativa sin root: Ajustes -> Administrador de aplicaciones -> la app
+       -> "Desactivar" (reversible desde la misma pantalla).
+MSG
+    exit 3
+  fi
 }
 
 listar() {
@@ -48,8 +63,14 @@ desactivar() {
   while read -r pkg; do
     [ -z "$pkg" ] && continue
     total=$((total + 1))
-    if "$ADB" shell pm disable-user --user 0 "$pkg" >/dev/null 2>&1; then
-      echo "ok        $pkg" | tee -a "$REGISTRO"
+    # </dev/null: si no, adb se come la lista por stdin y solo procesa el primero.
+    if "$ADB" shell pm disable-user "$pkg" </dev/null >/dev/null 2>&1; then
+      if "$ADB" shell pm list packages -d </dev/null 2>/dev/null | grep -q "^package:$pkg$"; then
+        echo "ok        $pkg" | tee -a "$REGISTRO"
+      else
+        echo "FALLO     $pkg (pm respondio ok pero no quedo desactivado)" | tee -a "$REGISTRO"
+        fallos=$((fallos + 1))
+      fi
     else
       echo "FALLO     $pkg" | tee -a "$REGISTRO"
       fallos=$((fallos + 1))

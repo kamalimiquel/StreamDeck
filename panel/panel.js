@@ -95,16 +95,23 @@
     cell.style.top = (fila * 33.3333) + '%';
 
     var key = document.createElement('div');
-    key.className = 'key' + (btn.disabled ? ' disabled' : '');
+    key.className = 'key' + (btn.disabled ? ' disabled' : '') + (btn.icon ? ' has-icon' : '');
     key.setAttribute('data-id', btn.id);
     key.setAttribute('data-slot', slot);
+
+    if (btn.icon) {
+      var ico = document.createElement('img');
+      ico.className = 'ico';
+      ico.src = 'icons/' + btn.icon + '.png';
+      key.appendChild(ico);
+    }
 
     var label = document.createElement('div');
     label.className = 'label';
     label.innerHTML = btn.label || '';
     key.appendChild(label);
 
-    if (btn.hint) {
+    if (btn.hint && !btn.icon) {
       var hint = document.createElement('div');
       hint.className = 'hint';
       hint.innerHTML = btn.hint;
@@ -122,11 +129,16 @@
       if (ev) { ev.preventDefault(); }
       if (fired) { return; }
       fired = true;
-      window.setTimeout(function () { fired = false; }, 350);
+      window.setTimeout(function () { fired = false; }, 800);
       onPress(key, btn);
     };
-    key.addEventListener('touchstart', fire, false);
-    key.addEventListener('click', fire, false);
+    /* Un solo camino de eventos: si hay pantalla tactil, touchstart; si no,
+       click. Con los dos, un toque disparaba la accion dos veces. */
+    if ('ontouchstart' in window) {
+      key.addEventListener('touchstart', fire, false);
+    } else {
+      key.addEventListener('click', fire, false);
+    }
   }
 
   function flash(key, cls) {

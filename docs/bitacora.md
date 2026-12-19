@@ -304,3 +304,36 @@ de verificar.
 
 - No se desactiva nada hasta que el usuario elija grupo. El panel sigue abierto y conectado, y las
   acciones Maps/Calc funcionando.
+
+---
+
+## 2026-12-19 (noveno) — El usuario aprueba grupos 1 y 2; la limpieza NO es posible sin root
+
+### Hecho
+
+1. Aprobados los grupos 1 (133) y 2 (10). Se intentó ejecutar la desactivación.
+2. **No funciona**: en la SM-T110, `pm disable`, `pm disable-user` y `pm enable` desde el shell
+   responden con un **bugreport (dumpstate) de ~39 s y 95.686 líneas** y dejan el paquete igual.
+   Probado con tres paquetes distintos; `pm list packages -d` sigue vacío.
+3. El script `limpieza-tablet.sh` ahora **detecta ese bloqueo y se niega a seguir** (exit 3) en vez de
+   apuntar «ok»; además redirige `</dev/null` para que adb no se coma la lista y verifica cada paquete
+   contra `pm list packages -d`. Borrado el registro falso que se había escrito con el primer intento.
+4. Arreglado el **toque duplicado**: el botón escuchaba `touchstart` y `click` (dos POST por toque) y
+   el agente no filtraba repeticiones. Ahora un solo camino de eventos + antirrebote de 800 ms en el
+   cliente + `dedupe_ms` en el agente.
+5. Añadidos **iconos dibujados** por botón (`panel/icons/*.svg` → PNG 96 px): Maps, Calc, Hora y
+   Página 2.
+
+### Evidencia
+
+- Un toque en Calc: **un** proceso `galculator` (antes dos) y una sola línea `pulsacion calc` en el
+  registro; sin líneas `duplicada`.
+- Un toque en Maps: una sola línea `pulsacion maps` y una pestaña nueva en Chrome (antes dos).
+- Captura del panel con los cuatro iconos y la barra «conectado».
+- Pruebas: **15/15** (nuevas: iconos servidos como PNG y toque repetido que no ejecuta dos veces).
+
+### Decisión
+
+- La limpieza por ADB queda **descartada en esta ROM** sin root. Vía que sí queda: desactivar a mano en
+  Ajustes → Administrador de aplicaciones (reversible), o `am force-stop` para aliviar un rato.
+- Se le ofrece al usuario hacerlo por UI con adb para las apps que más RAM comen.

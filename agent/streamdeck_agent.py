@@ -116,6 +116,8 @@ class State:
         self.last_press = None
         self.press_count = 0
         self.launcher = None  # inyectable en pruebas
+        self.dedupe_window = float(cfg.get("dedupe_ms", 800)) / 1000.0
+        self._last = {}
         self.started = time.time()
         self._log_lock = threading.Lock()
 
@@ -134,6 +136,11 @@ class State:
             return 400, {"result": "error", "detail": "boton desconocido: %s" % button_id}
         page_id, btn = found
         action = btn.get("action") or {}
+        ahora = time.time()
+        if ahora - self._last.get(button_id, 0.0) < self.dedupe_window:
+            self.log("duplicada  %-16s ignorada (menos de %d ms)" % (button_id, self.dedupe_window * 1000))
+            return 200, {"result": "ok", "detail": "pulsacion duplicada ignorada"}
+        self._last[button_id] = ahora
         self.press_count += 1
         self.last_press = {"id": button_id, "at": time.time(), "action": action.get("type")}
         outcome = run_action(action, self.cfg, self.launcher)
