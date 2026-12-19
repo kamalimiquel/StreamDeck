@@ -79,6 +79,31 @@ archivos aunque el montaje funcione. No concluir «no hay dispositivo» desde es
 
 
 
+## Pantalla siempre encendida (modo panel)
+
+Aplicado el 2026-12-19 a petición del usuario. Son **ajustes del sistema**, persisten al reiniciar y se
+pueden revertir en cualquier momento:
+
+```bash
+adb shell settings put system screen_off_timeout 2147483647   # nunca apagar (era 30000 ms)
+adb shell svc power stayon true                               # stay_on_while_plugged_in = 7 (AC|USB|Wi-Fi)
+```
+
+Verificación (leído de la tablet, no supuesto):
+
+```bash
+adb shell settings get system screen_off_timeout          # 2147483647
+adb shell settings get global stay_on_while_plugged_in    # 7
+adb shell dumpsys power | grep -E "mStayOn|mScreenOffTimeoutSetting"   # mStayOn=true
+```
+
+- `stay_on_while_plugged_in = 7` mantiene la pantalla con **cualquier** fuente de alimentación
+  (AC, USB, inalámbrica). Con el dock enchufado, la pantalla no se apaga sola.
+- Ojo: eso **no** desactiva el bloqueo de pantalla ni impide apagarla con el botón. Si el panel tiene
+  que arrancar solo tras un reinicio, falta aún: desbloqueo automático, abrir el navegador en la URL
+  del panel y evitar que el lanzador vuelva a primer plano.
+- Para devolverlo: `settings put system screen_off_timeout 30000` y `svc power stayon false`.
+
 ## Colisión de puerto serie
 
 Un Android en MTP registra `cdc_acm` y se queda con `/dev/ttyACM0`, que es exactamente el nodo de la

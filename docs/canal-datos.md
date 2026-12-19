@@ -16,8 +16,8 @@ Todo lo de esta página está probado en la tablet real, con la tablet **en el d
 | `screencap` + `adb pull` | Funciona (PNG de ~230 KB); ojo, sale en **orientación cruda 600x1024** con la imagen girada |
 | `input tap/swipe/keyevent/text` | Disponible: se puede inyectar toque y teclas |
 | Pantalla | **1024x600** en horizontal, 160 dpi (`init=600x1024 cur=1024x600`) |
-| Apagado de pantalla | `screen_off_timeout = 30000` (30 s) — hay que subirlo para el panel |
-| Despertar / mantener | `input keyevent 224` despierta; `svc power stayon true` aceptado |
+| Apagado de pantalla | Ajustado a **nunca** (era 30 s): `screen_off_timeout=2147483647` |
+| Despertar / mantener | `input keyevent 224` despierta; `stay_on_while_plugged_in=7`, `mStayOn=true` |
 | Red Wi-Fi de la tablet | Activa y con IP (`<ip-de-la-tablet>`, oculta en el repo público) |
 | Navegador | **Chrome 34.0.1847.114** y navegador Samsung `4.2.2-T110XXUANJ2` |
 
@@ -52,20 +52,28 @@ La tablet corre un servidor mínimo y publica sus eventos ahí; el agente llega 
 - En contra: **exige un daemon/APK en Android 4.2.2** (no hay servidor HTTP en el sistema), y el flujo
   lo inicia siempre el ordenador, así que no es «la tablet avisa» sino «el agente pregunta».
 
-### C. USB tethering (RNDIS) — sin probar
+### C. USB tethering (RNDIS) — **probada y descartada**
 
-`svc usb setFunction` existe (`getFunction` devuelve `mtp,adb`) y Android 4.2.2 soporta RNDIS. Si la
-tablet expone red por USB, tendría IP propia por el cable y el problema del `reverse` desaparece:
-la tablet podría abrir el WebSocket del agente **por USB**, sin Wi-Fi.
+Probado en la tablet el 2026-12-19. **No hay RNDIS en este firmware:**
 
-- A favor: sería la opción limpia: cable, sin APK y sin depender del Wi-Fi.
-- En contra: **no está probado**; al cambiar la función USB se puede perder MTP y ADB hasta volver a
-  `mtp,adb` desde los ajustes de la tablet, así que se prueba con la tablet a mano.
+- `/sys/class/android_usb/android0/functions` devuelve **`mtp,acm,adb`**: la lista de funciones que el
+  gadget de Samsung acepta. No incluye `rndis` (aunque el directorio `f_rndis` exista en el gadget).
+- `adb shell svc usb setFunction rndis,adb` **no aplica el cambio**: lanza un
+  **volcado de estado completo** (bugreport de 42 s, ~6,6 MB) y termina en `Killed`; `sys.usb.state`
+  sigue en `mtp,adb` y ADB no se pierde.
+- El sistema solo conoce tethering **Bluetooth** (`BLUETOOTH_TETHER` en `dumpsys connectivity`); no hay
+  tracker de USB tethering. Es una tablet solo-Wi-Fi.
+
+Consecuencia: la tablet **no puede ofrecer red por el cable**. Se cae la opción más limpia.
+
 
 ## Lo que hay que decidir
 
-1. ¿Se prueba **C** (tethering) antes de escribir la interfaz? Es barato y, si sale, cambia la
-   arquitectura a mejor.
-2. Si C falla: **A** (Wi-Fi + prueba por USB) o **B** (APK en la tablet).
-3. Confirmación de que el panel puede quedarse con la pantalla encendida y sin bloqueo
-   (`svc power stayon true` + `screen_off_timeout` alto), reversible en cualquier momento.
+1. ~~¿Se prueba **C** (tethering) antes de escribir la interfaz?~~ **Probada y descartada**: este
+   firmware no tiene RNDIS.
+2. Queda elegir entre **A** (Wi-Fi + prueba por USB para saber qué ordenador está en el dock) y **B**
+   (servidor en la tablet + `adb forward`, que exige un APK). La recomendación es **A**: no necesita
+   nada instalado en la tablet y el USB ya sirve para identificar el ordenador activo.
+3. Confirmado que el panel puede quedarse con la pantalla encendida y sin apagarse
+   (`svc power stayon true` + `screen_off_timeout` alto, ver `tablet-usb.md`), reversible en cualquier
+   momento.

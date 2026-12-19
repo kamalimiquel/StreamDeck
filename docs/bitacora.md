@@ -157,3 +157,33 @@ de verificar.
 - Decidir si se prueba RNDIS; si no, elegir entre Wi-Fi con identificación por USB (opción A) y
   servidor en la tablet con `adb forward` (opción B).
 - Nada de limpieza de paquetes todavía: el inventario está guardado, la clasificación no está aprobada.
+
+---
+
+## 2026-12-19 (quinto) — Pantalla siempre encendida y RNDIS descartada
+
+### Hecho
+
+1. **Pantalla siempre encendida**, a petición del usuario:
+   `screen_off_timeout=2147483647` (era 30000) y `svc power stayon true` (`stay_on_while_plugged_in=7`).
+   Verificado leyendo de la tablet: `mStayOn=true`, `mScreenOffTimeoutSetting=2147483647`.
+2. **Prueba de RNDIS (USB tethering)** para ver si el panel podía ir por cable y sin `adb reverse`.
+
+### Evidencia
+
+- `/sys/class/android_usb/android0/functions` → **`mtp,acm,adb`** (sin `rndis`).
+- `svc usb setFunction rndis,adb` → **no aplica nada**: dispara un volcado de estado completo
+  (bugreport de 42 s, ~6,6 MB, `Killed`) y `sys.usb.state` sigue en `mtp,adb`. ADB intacto, sin
+  interfaces nuevas en el host.
+- `dumpsys connectivity`: solo `BLUETOOTH_TETHER`; no hay tracker de USB tethering.
+- `getprop | grep rndis` → vacío.
+
+### Decisión
+
+- **RNDIS descartado**: este firmware (tablet solo-Wi-Fi) no expone red por USB. Sin `reverse` y sin
+  RNDIS, el cable **no puede** llevar los eventos del panel al ordenador.
+- Opción recomendada: **Wi-Fi** para los eventos, con **el USB como prueba de identidad** (solo el
+  ordenador que ve la tablet en `adb devices` es el que está en el dock). Alternativa B (servidor en
+  la tablet) queda como plan si el Wi-Fi no da latencia suficiente; exige un APK.
+- La pantalla queda encendida de forma permanente mientras haya alimentación; el bloqueo de pantalla
+  sigue activo (no se toca sin pedirlo).

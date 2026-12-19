@@ -55,7 +55,7 @@ propia (CC BY-SA), se pueden separar.
 | Fase | Contenido | Estado |
 |---|---|---|
 | A | Preparación de la tablet (inventario, limpieza reversible) | Identificación e **inventario hechos** (211 paquetes); limpieza pendiente de aprobación |
-| B | Viabilidad del canal USB (datos del dock, ADB, latencia) | **ADB probado de punta a punta**: `forward` sí, `reverse` no, latencia medida, `scrcpy` descartado; falta decidir transporte (ver `docs/canal-datos.md`) |
+| B | Viabilidad del canal USB (datos del dock, ADB, latencia) | **Cerrada**: ADB funciona, `forward` sí y `reverse` no, latencia medida, `scrcpy` descartado y **RNDIS inexistente** en este firmware. Recomendación: Wi-Fi con identificación por USB (`docs/canal-datos.md`) |
 | C | Prototipo mínimo (UI 4x3 + agente con un botón seguro) | Sin empezar |
 | D | Producto funcional (perfiles, páginas, instalación) | Sin empezar |
 
