@@ -187,3 +187,49 @@ de verificar.
   la tablet) queda como plan si el Wi-Fi no da latencia suficiente; exige un APK.
 - La pantalla queda encendida de forma permanente mientras haya alimentación; el bloqueo de pantalla
   sigue activo (no se toca sin pedirlo).
+
+---
+
+## 2026-12-19 (sexto) — Fase C: el panel funciona en la tablet
+
+### Hecho
+
+1. **Panel** (`panel/`): rejilla 4 x 3 con barra de estado (ordenador, página, conexión), botón de
+   prueba, botón de hora y navegación a una segunda página. ES5 puro (Chrome 34 no tiene `let`,
+   flechas ni `fetch`).
+2. **Agente** (`agent/streamdeck_agent.py`): HTTP con biblioteca estándar, token obligatorio en
+   `/api/*`, lista cerrada de acciones y comprobación de dock por `adb devices`.
+3. **Configuración**: `config/pages.json` (2 páginas x 12 botones) y `config/agent.local.json`
+   (token, IP de la tablet, nombre del equipo), este último **ignorado por git**.
+4. **Pruebas**: 9 casos sobre el servidor real (`tests/test_agent.py`) — token ausente, botón
+   desconocido, acción no autorizada, intento de salir de `panel/`... **9/9 en verde**.
+5. **Abierto en la tablet** con `am start … com.android.browser` sobre la IP fija de la tablet y
+   verificado **con un toque real** inyectado con `adb shell input tap`.
+
+### Evidencia
+
+- Registro del agente tras el toque en «Prueba»:
+  `pulsacion prueba  pagina=principal  accion=test.ping -> ok` y `POST /api/press`.
+- El panel muestra el aviso `Prueba: prueba segura: no se ha ejecutado nada` (captura de pantalla).
+- La navegación a «Página 2» cambia el título de la barra y los botones (captura).
+- `/api/status` en el escritorio: `{"host":"Escritorio","active":true,"dock":"device"}` — el dock se
+  detecta por ADB, no por suposición.
+
+### Problemas encontrados y cómo se resolvieron
+
+- **Chrome 34 muere al renderizar**: `com.android.chrome:sandboxed_process1 has died` y página en
+  blanco. Se usa el navegador de serie de Samsung (`com.android.browser`).
+- **El flex de la rejilla solo pintaba la primera fila** en el motor viejo: reescrita con
+  `position: absolute` y `left/top` en porcentaje. Las 12 teclas se ven.
+- **ufw bloqueaba el puerto**: la tablet hacía ping al escritorio pero no llegaba ni una petición
+  (`Loading…` eterno). Regla añadida solo para la LAN; el agente entonces registró todo.
+- **El puerto 8080 estaba ocupado** por un proceso Java del escritorio: el agente usa **8770** y ahora
+  avisa con un mensaje claro si el puerto está pillado.
+
+### Pendiente (Fase D)
+
+- Pantalla completa: el navegador se come ~100 px; hace falta WebView/APK o un lanzador que oculte la
+  barra (Android 4.2.2 no tiene modo inmersivo).
+- Acciones reales (abrir apps, atajos, multimedia) con adaptadores por sistema.
+- Reconexión automática tras reinicio del agente o de la tablet.
+- Rotar el token: el actual ha quedado escrito en la salida de una sesión de trabajo.

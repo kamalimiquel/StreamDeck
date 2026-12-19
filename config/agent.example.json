@@ -1,0 +1,9 @@
+{
+  "listen": "0.0.0.0",
+  "port": 8770,
+  "token": "CAMBIA-ESTE-TOKEN-POR-UNA-CADENA-LARGA-Y-ALEATORIA",
+  "tablet_serial": "3004e0b32d129100",
+  "host_name": "Escritorio",
+  "dock_check": "adb",
+  "pages_file": "config/pages.json"
+}

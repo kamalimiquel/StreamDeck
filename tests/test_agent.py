@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Pruebas del agente StreamDeck (Fase C).
+
+Se levanta el servidor real en un puerto libre y se le habla por HTTP, sin
+mocks: lo que se prueba es el mismo codigo que corre en el escritorio.
+
+    /usr/bin/python3 -m unittest discover -s tests -v
+"""
+
+import importlib.util
+import json
+import os
+import sys
+import tempfile
+import threading
+import unittest
+import urllib.error
+import urllib.request
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+TOKEN = "token-de-prueba"
+
+
+def load_agent_module():
+    path = os.path.join(ROOT, "agent", "streamdeck_agent.py")
+    spec = importlib.util.spec_from_file_location("streamdeck_agent", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+agent = load_agent_module()
+
+
+class AgentTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cfg = {
+            "listen": "127.0.0.1",
+            "port": 0,
+            "token": TOKEN,
+            "tablet_serial": "3004e0b32d129100",
+            "host_name": "Maquina de prueba",
+            "dock_check": "off",
+            "pages_file": os.path.join(ROOT, "config", "pages.json"),
+        }
+        fd, cls.cfg_path = tempfile.mkstemp(suffix=".json")
+        with os.fdopen(fd, "w") as fh:
+            json.dump(cfg, fh)
+        cls.httpd, cls.state = agent.make_server(cfg)
+        cls.port = cls.httpd.server_address[1]
+        cls.thread = threading.Thread(target=cls.httpd.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.httpd.shutdown()
+        cls.httpd.server_close()
+        os.unlink(cls.cfg_path)
+
+    # --- utilidades -------------------------------------------------------
+    def url(self, path):
+        return "http://127.0.0.1:%d%s" % (self.port, path)
+
+    def get(self, path, token=TOKEN):
+        req = urllib.request.Request(self.url(path))
+        if token:
+            req.add_header("X-StreamDeck-Token", token)
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return resp.status, resp.read()
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.read()
+
+    def post(self, path, payload, token=TOKEN):
+        data = json.dumps(payload).encode("utf-8")
+        req = urllib.request.Request(self.url(path), data=data, method="POST")
+        req.add_header("Content-Type", "application/json")
+        if token:
+            req.add_header("X-StreamDeck-Token", token)
+        try:
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                return resp.status, json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            return exc.code, json.loads(exc.read().decode("utf-8"))
+
+    # --- pruebas ----------------------------------------------------------
+    def test_panel_se_sirve(self):
+        status, body = self.get("/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"StreamDeck", body)
+
+    def test_api_sin_token_da_401(self):
+        status, body = self.get("/api/config", token=None)
+        self.assertEqual(status, 401)
+        self.assertIn(b"token", body)
+
+    def test_api_con_token_devuelve_paginas(self):
+        status, body = self.get("/api/config")
+        data = json.loads(body.decode("utf-8"))
+        self.assertEqual(status, 200)
+        self.assertEqual(data["host"], "Maquina de prueba")
+        self.assertEqual([p["id"] for p in data["pages"]], ["principal", "pagina2"])
+        self.assertEqual(len(data["pages"][0]["buttons"]), 12)
+
+    def test_boton_desconocido_es_400(self):
+        status, data = self.post("/api/press", {"id": "rm -rf /"})
+        self.assertEqual(status, 400)
+        self.assertEqual(data["result"], "error")
+        self.assertIn("desconocido", data["detail"])
+
+    def test_boton_de_prueba_se_ejecuta(self):
+        status, data = self.post("/api/press", {"id": "prueba"})
+        self.assertEqual(status, 200)
+        self.assertEqual(data["result"], "ok")
+        self.assertIn("no se ha ejecutado nada", data["detail"])
+
+    def test_accion_no_autorizada_en_config_no_se_ejecuta(self):
+        era = self.state.buttons["prueba"]
+        pagina, boton = era
+        original = dict(boton["action"])
+        boton["action"] = {"type": "shell.run", "cmd": "id"}
+        try:
+            status, data = self.post("/api/press", {"id": "prueba"})
+            self.assertEqual(status, 409)
+            self.assertEqual(data["result"], "error")
+            self.assertIn("no autorizada", data["detail"])
+        finally:
+            boton["action"] = original
+
+    def test_status_dice_quien_es_y_si_esta_activo(self):
+        status, body = self.get("/api/status")
+        data = json.loads(body.decode("utf-8"))
+        self.assertEqual(status, 200)
+        self.assertEqual(data["host"], "Maquina de prueba")
+        self.assertFalse(data["active"])
+        self.assertIsInstance(data["presses"], int)
+
+    def test_no_sale_de_la_carpeta_panel(self):
+        # ruta codificada: urllib no la normaliza antes de enviarla
+        status, _ = self.get("/..%2fagent%2fstreamdeck_agent.py")
+        self.assertEqual(status, 404)
+
+    def test_token_por_parametro_tambien_vale(self):
+        status, body = self.get("/api/status?t=" + TOKEN, token=None)
+        self.assertEqual(status, 200)
+        self.assertIn(b"Maquina de prueba", body)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

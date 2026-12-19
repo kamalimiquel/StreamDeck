@@ -8,6 +8,12 @@ __pycache__/
 .env
 *.local
 
+# Configuracion local del agente: token y datos de la red de casa
+config/agent.local.json
+
+# Registros
+logs/
+
 # SO
 .DS_Store
 Thumbs.db

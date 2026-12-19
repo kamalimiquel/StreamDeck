@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""Agente StreamDeck — prototipo de la Fase C.
+
+Sirve el panel (carpeta panel/) por HTTP, responde a las pulsaciones por JSON y
+comprueba si la tablet esta enchufada a ESTE ordenador (unico criterio para
+decir que este es el equipo activo del dock).
+
+Solo biblioteca estandar: no hay dependencias que instalar en el ordenador.
+
+Uso:
+    python3 agent/streamdeck_agent.py --config config/agent.local.json
+
+Seguridad (lo que este prototipo garantiza):
+  - La tablet NUNCA envia comandos: envia el id de un boton. El agente resuelve
+    ese id contra su propia configuracion; un id desconocido es un error 400.
+  - Las acciones estan en una lista cerrada (run_action). Lo que no este ahi no
+    se ejecuta, aunque el JSON lo pida.
+  - Las rutas /api/* exigen el token del fichero de configuracion.
+"""
+
+import argparse
+import hmac
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import parse_qs, urlparse
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PANEL_DIR = os.path.join(ROOT, "panel")
+
+# Lista cerrada de acciones. Fase C: solo pruebas seguras, nada toca el sistema.
+SAFE_ACTIONS = {
+    "test.ping": "prueba segura: no se ha ejecutado nada",
+    "test.clock": None,  # devuelve la hora del agente
+}
+
+STATIC_TYPES = {
+    ".html": "text/html; charset=utf-8",
+    ".css": "text/css; charset=utf-8",
+    ".js": "application/javascript; charset=utf-8",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+}
+
+
+def load_json(path):
+    with open(path, "r", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+class DockWatcher:
+    """¿Ve este ordenador la tablet en su bus USB? Se cachea para no invocar adb
+    en cada peticion (adb tarda decenas de milisegundos)."""
+
+    def __init__(self, serial, ttl=2.0, enabled=True):
+        self.serial = serial
+        self.ttl = ttl
+        self.enabled = enabled
+        self._lock = threading.Lock()
+        self._at = 0.0
+        self._state = {"seen": False, "reason": "sin comprobar"}
+
+    def state(self):
+        if not self.enabled:
+            return {"seen": False, "reason": "comprobacion de dock desactivada"}
+        with self._lock:
+            if time.time() - self._at > self.ttl:
+                self._state = self._probe()
+                self._at = time.time()
+            return dict(self._state)
+
+    def _probe(self):
+        adb = shutil.which("adb")
+        if not adb:
+            return {"seen": False, "reason": "adb no instalado en este ordenador"}
+        try:
+            out = subprocess.run([adb, "devices"], capture_output=True, text=True, timeout=5).stdout
+        except Exception as exc:  # noqa: BLE001 - queremos el motivo, no reventar
+            return {"seen": False, "reason": "adb fallo: %s" % exc}
+        for line in out.splitlines()[1:]:
+            parts = line.split()
+            if len(parts) >= 2 and parts[0] == self.serial:
+                return {"seen": parts[1] == "device", "reason": parts[1]}
+        return {"seen": False, "reason": "la tablet no esta en este ordenador"}
+
+
+class State:
+    def __init__(self, cfg):
+        self.cfg = cfg
+        self.token = str(cfg["token"])
+        self.host_name = cfg.get("host_name") or os.uname().nodename
+        self.pages = load_json(self._pages_path())["pages"]
+        self.buttons = {}
+        for page in self.pages:
+            for btn in page["buttons"]:
+                self.buttons[btn["id"]] = (page["id"], btn)
+        self.dock = DockWatcher(
+            cfg.get("tablet_serial", ""),
+            enabled=cfg.get("dock_check", "adb") == "adb",
+        )
+        self.last_press = None
+        self.press_count = 0
+        self.started = time.time()
+        self._log_lock = threading.Lock()
+
+    def _pages_path(self):
+        p = self.cfg.get("pages_file", "config/pages.json")
+        return p if os.path.isabs(p) else os.path.join(ROOT, p)
+
+    def log(self, text):
+        line = "%s  %s" % (time.strftime("%Y-%m-%d %H:%M:%S"), text)
+        with self._log_lock:
+            print(line, flush=True)
+
+    def press(self, button_id):
+        found = self.buttons.get(button_id)
+        if not found:
+            return 400, {"result": "error", "detail": "boton desconocido: %s" % button_id}
+        page_id, btn = found
+        action = btn.get("action") or {}
+        self.press_count += 1
+        self.last_press = {"id": button_id, "at": time.time(), "action": action.get("type")}
+        outcome = run_action(action)
+        self.log("pulsacion %-16s pagina=%-10s accion=%-10s -> %s"
+                 % (button_id, page_id, action.get("type"), outcome["result"]))
+        return (200 if outcome["result"] == "ok" else 409), outcome
+
+    def status(self):
+        dock = self.dock.state()
+        return {
+            "host": self.host_name,
+            "active": bool(dock["seen"]),
+            "dock": dock["reason"],
+            "presses": self.press_count,
+            "last_press": self.last_press,
+            "uptime_s": round(time.time() - self.started, 1),
+        }
+
+
+def run_action(action):
+    """Lista cerrada: devuelve siempre un dict con result/detail."""
+    kind = action.get("type")
+    if kind not in SAFE_ACTIONS:
+        return {"result": "error", "detail": "accion no autorizada: %r" % kind}
+    if kind == "test.clock":
+        return {"result": "ok", "detail": "hora del agente: " + time.strftime("%H:%M:%S")}
+    return {"result": "ok", "detail": SAFE_ACTIONS[kind]}
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "StreamDeck/0.1"
+    state = None  # lo inyecta make_server
+
+    # --- utilidades -------------------------------------------------------
+    def _send_json(self, code, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_file(self, rel):
+        rel = os.path.normpath(rel).lstrip("/")
+        path = os.path.join(PANEL_DIR, rel)
+        if not path.startswith(PANEL_DIR) or not os.path.isfile(path):
+            return self._send_json(404, {"result": "error", "detail": "no existe"})
+        ext = os.path.splitext(path)[1].lower()
+        with open(path, "rb") as fh:
+            body = fh.read()
+        self.send_response(200)
+        self.send_header("Content-Type", STATIC_TYPES.get(ext, "application/octet-stream"))
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _authorized(self, query):
+        token = self.headers.get("X-StreamDeck-Token") or (query.get("t") or [""])[0]
+        return bool(token) and hmac.compare_digest(str(token), self.state.token)
+
+    def _body(self):
+        length = int(self.headers.get("Content-Length") or 0)
+        if length <= 0 or length > 4096:
+            return None
+        try:
+            return json.loads(self.rfile.read(length).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            return None
+
+    # --- rutas ------------------------------------------------------------
+    def do_GET(self):  # noqa: N802 - API de BaseHTTPRequestHandler
+        parsed = urlparse(self.path)
+        query = parse_qs(parsed.query)
+        path = parsed.path
+        if path in ("/", "/index.html"):
+            return self._send_file("index.html")
+        if path.startswith("/api/"):
+            if not self._authorized(query):
+                return self._send_json(401, {"result": "error", "detail": "token invalido"})
+            if path == "/api/config":
+                return self._send_json(200, {
+                    "host": self.state.host_name,
+                    "panel": load_json(self.state._pages_path()).get("panel", {}),
+                    "pages": self.state.pages,
+                })
+            if path == "/api/status":
+                return self._send_json(200, self.state.status())
+            return self._send_json(404, {"result": "error", "detail": "ruta desconocida"})
+        return self._send_file(path)
+
+    def do_POST(self):  # noqa: N802
+        parsed = urlparse(self.path)
+        query = parse_qs(parsed.query)
+        if parsed.path != "/api/press":
+            return self._send_json(404, {"result": "error", "detail": "ruta desconocida"})
+        if not self._authorized(query):
+            return self._send_json(401, {"result": "error", "detail": "token invalido"})
+        payload = self._body()
+        if not isinstance(payload, dict) or "id" not in payload:
+            return self._send_json(400, {"result": "error", "detail": "falta el id del boton"})
+        code, outcome = self.state.press(str(payload["id"]))
+        return self._send_json(code, outcome)
+
+    def log_message(self, fmt, *args):
+        # Registro de acceso sin el token: la query se recorta antes de escribir.
+        message = fmt % args
+        if "?" in message:
+            message = message.split("?")[0] + " (query oculta)"
+        state = getattr(self, "state", None)
+        if state is not None:
+            state.log("http  " + message)
+
+
+def make_server(cfg):
+    state = State(cfg)
+    handler = type("BoundHandler", (Handler,), {"state": state})
+    httpd = ThreadingHTTPServer((cfg.get("listen", "0.0.0.0"), int(cfg["port"])), handler)
+    return httpd, state
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Agente StreamDeck (prototipo Fase C)")
+    ap.add_argument("--config", default=os.path.join(ROOT, "config", "agent.local.json"))
+    args = ap.parse_args(argv)
+    cfg = load_json(args.config)
+    try:
+        httpd, state = make_server(cfg)
+    except OSError as exc:
+        puerto = cfg.get("port")
+        print("ERROR: no se pudo abrir el puerto %s (%s).\n"
+              "       ¿Hay otro servicio usandolo? Comprueba con: ss -ltnp | grep :%s\n"
+              "       y cambia \"port\" en %s." % (puerto, exc, puerto, args.config), file=sys.stderr)
+        return 2
+    state.log("agente escuchando en %s:%s como %r" % (cfg.get("listen", "0.0.0.0"), cfg["port"], state.host_name))
+    state.log("botones cargados: %d" % len(state.buttons))
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        state.log("parando")
+    finally:
+        httpd.server_close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

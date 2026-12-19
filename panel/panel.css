@@ -1,0 +1,126 @@
+/* Panel StreamDeck — pensado para Chrome 34 y el navegador de Android 4.2.2.
+   Sin CSS Grid, sin variables, sin flex-wrap: rejilla por posicion absoluta,
+   que se comporta igual en motores viejos. */
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #101215;
+  color: #e8eaed;
+  font-family: Roboto, "Droid Sans", Arial, sans-serif;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+  overflow: hidden;
+}
+
+#status {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 26px;
+  line-height: 26px;
+  padding: 0 10px;
+  background: #191c20;
+  border-bottom: 1px solid #262a30;
+  font-size: 12px;
+  color: #9aa0a6;
+  white-space: nowrap;
+  overflow: hidden;
+}
+#status span { display: inline-block; }
+#host { width: 32%; overflow: hidden; text-overflow: ellipsis; }
+#page-title { width: 36%; text-align: center; color: #e8eaed; font-size: 13px; }
+#conn { width: 30%; text-align: right; }
+#conn.ok { color: #57d38c; }
+#conn.off { color: #e2764b; }
+
+/* La rejilla ocupa todo lo que queda bajo la barra de estado. Cada boton se
+   coloca con left/top en porcentaje: 4 columnas, 3 filas. */
+#grid {
+  position: absolute;
+  top: 27px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.btn {
+  position: absolute;
+  width: 25%;
+  height: 33.3333%;
+}
+
+.key {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  right: 5px;
+  bottom: 5px;
+  background: #23272e;
+  border: 1px solid #333941;
+  border-radius: 10px;
+  padding: 8px 12px;
+  overflow: hidden;
+}
+
+.key .label {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 50%;
+  margin-top: -22px;
+  font-size: 27px;
+  line-height: 30px;
+  font-weight: 500;
+  color: #f1f3f4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.key .hint {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 50%;
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 18px;
+  color: #8b939c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.key.disabled {
+  background: #191c20;
+  border-color: #23272e;
+}
+.key.disabled .label { color: #4a5057; }
+.key.disabled .hint { color: #3c4147; }
+
+.key.pending { background: #3a3320; border-color: #8a6d1f; }
+.key.ok { background: #1e3a2b; border-color: #3f8f63; }
+.key.error { background: #3d1f1f; border-color: #9b4b4b; }
+
+#toast {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  margin-left: -220px;
+  width: 440px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 22px;
+  color: #cfd4da;
+  background: #191c20;
+  border: 1px solid #333941;
+  border-radius: 8px;
+  padding: 6px 10px;
+  opacity: 0;
+  -webkit-transition: opacity 0.25s linear;
+  transition: opacity 0.25s linear;
+}
+#toast.show { opacity: 1; }

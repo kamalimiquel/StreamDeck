@@ -41,6 +41,7 @@ Reglas de diseño ya acordadas:
 | `docs/bitacora.md` | Diario de sesiones: qué se probó, qué se decidió y con qué evidencia. |
 | `docs/tablet-usb.md` | Cómo aparece la tablet en este escritorio (USB, MTP, ADB, colisiones de puerto). |
 | `docs/esquema-config.md` | Borrador del esquema JSON de páginas, botones y acciones. |
+| `docs/fase-c-prototipo.md` | El prototipo que ya funciona: piezas, cómo arrancarlo, API, seguridad y cortes. |
 | `docs/canal-datos.md` | Medidas del enlace (adb, forward/reverse, latencia, scrcpy) y las opciones USB vs Wi-Fi. |
 | `docs/inventario/` | Inventarios de paquetes de la tablet, con fecha. |
 | `docs/origen-tabdeck.md` | Copia literal de la especificación original *TabDeck*, como histórico. |
@@ -56,7 +57,7 @@ propia (CC BY-SA), se pueden separar.
 |---|---|---|
 | A | Preparación de la tablet (inventario, limpieza reversible) | Identificación e **inventario hechos** (211 paquetes); limpieza pendiente de aprobación |
 | B | Viabilidad del canal USB (datos del dock, ADB, latencia) | **Cerrada**: ADB funciona, `forward` sí y `reverse` no, latencia medida, `scrcpy` descartado y **RNDIS inexistente** en este firmware. Recomendación: Wi-Fi con identificación por USB (`docs/canal-datos.md`) |
-| C | Prototipo mínimo (UI 4x3 + agente con un botón seguro) | Sin empezar |
+| C | Prototipo mínimo (UI 4x3 + agente con un botón seguro) | **Funcionando en la tablet**: rejilla 4x3, agente Python y botón de prueba verificado con un toque real (`docs/fase-c-prototipo.md`) |
 | D | Producto funcional (perfiles, páginas, instalación) | Sin empezar |
 
 ## Restricciones vigentes
