@@ -47,7 +47,7 @@ Lo que **no** se ha conseguido y por qué:
 
 | Fila | Botones |
 |---|---|
-| 1 | Maps (`app.open` → Chrome con Google Maps) · Calc (`galculator`) · Hora (`test.clock`) · (libre) |
+| 1 | Maps (`app.open` → Chrome con Google Maps) · Calc (`galculator`) · Bambu (`bambu-studio`) · Terminal (`foot`) |
 | 2 | Hermes (`hermes desktop`) · ChatGPT (chatgpt.com) · WhatsApp (web.whatsapp.com) · Nous (portal.nousresearch.com) |
 | 3 | Isaac Sim · Isaac Lab · MuJoCo (los tres `app.open` con *probe*) · Página 2 |
 

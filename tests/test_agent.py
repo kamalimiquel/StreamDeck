@@ -156,9 +156,15 @@ class AgentTest(unittest.TestCase):
         self.assertIn(b"Maquina de prueba", body)
 
     def test_iconos_se_sirven(self):
-        for nombre in ("maps", "calc", "clock", "next"):
+        # Se leen los iconos que pide la configuracion real: si un boton lleva
+        # "icon": "x", tiene que existir panel/icons/x.png.
+        with open(os.path.join(ROOT, "config", "pages.json"), encoding="utf-8") as fh:
+            paginas = json.load(fh)["pages"]
+        nombres = sorted({b["icon"] for p in paginas for b in p["buttons"] if b.get("icon")})
+        self.assertTrue(nombres, "ninguna pagina declara iconos")
+        for nombre in nombres:
             status, body = self.get("/icons/%s.png" % nombre)
-            self.assertEqual(status, 200)
+            self.assertEqual(status, 200, "falta el icono %s" % nombre)
             self.assertTrue(body.startswith(b"\x89PNG"), "%s no es un PNG" % nombre)
 
     def test_toque_repetido_no_ejecuta_dos_veces(self):

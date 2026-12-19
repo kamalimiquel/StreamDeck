@@ -369,3 +369,39 @@ de verificar.
 
 - Isaac Sim / Isaac Lab / MuJoCo: no están instalados aquí. Los adaptadores `windows` están puestos a
   ojo (`isaac-sim.bat`, `isaaclab.bat`, `python -m mujoco.viewer`) y habrá que ajustarlos en el portátil.
+
+---
+
+## 2026-12-19 (undécimo) — Fuera Hora: Bambu Studio y terminal
+
+### Hecho
+
+1. **Bambu** sustituye al botón Hora (slot 3) y **Terminal** ocupa el slot 4 (que estaba libre).
+   Iconos originales: el de Bambu Studio (192 px, extraído del AppImage oficial) y el de `foot`.
+2. **Terminal funciona**: pulsado desde la tablet, aparece una ventana `foot` (comprobado con
+   `hyprctl clients`).
+3. **Bambu Studio no se ha podido instalar**, y el botón lo dice:
+   - `omarchy/bambustudio-bin` (185 MiB) **no instala**: pide `gstreamer 1.28.9` y el sistema tiene
+     `1.28.8`; `gst-plugins-bad-libs` bloquea el cambio. Haría falta un `pacman -Syu` completo, que no
+     se hace sin permiso.
+   - Se probó el **AppImage oficial** (`v02.09.02.65`, 180 MiB): arranca y muere a los pocos segundos
+     con `GLib-GObject-CRITICAL … invalid (NULL) pointer instance` y salida 255, con y sin
+     `WAYLAND_DISPLAY` y con `APPIMAGE_EXTRACT_AND_RUN=1`. Borrado tras la prueba.
+   - El botón queda con `probe`: `command -v bambu-studio` → la tablet muestra
+     **«Error: no instalado: bambu»** en vez de fingir que abre.
+4. **El aviso ya no tapa botones**: pasa a ocupar la barra de estado (27 px), así que la tercera fila se
+   lee siempre. Antes se comía las etiquetas de Isaac Lab y MuJoCo.
+5. La prueba de iconos ahora lee los nombres de `config/pages.json`, así no se queda obsoleta al
+   cambiar botones.
+
+### Evidencia
+
+- Captura con Bambu, Calc, Maps y Terminal en la primera fila y el aviso «no instalado: bambu» en la
+  barra superior.
+- Ventana `foot` abierta tras pulsar Terminal en la tablet.
+- Pruebas: **17/17**.
+
+### Pendiente
+
+- Decidir si se hace `pacman -Syu` para poder instalar Bambu Studio desde el repo de Omarchy (o dejarlo
+  en el portátil Windows, donde ya lo usas con la impresora).

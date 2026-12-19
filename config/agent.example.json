@@ -86,6 +86,26 @@
         "cmd": "python -m mujoco.viewer",
         "probe": "python -c \"import mujoco\""
       }
+    },
+    "bambu": {
+      "linux": {
+        "cmd": "bambu-studio",
+        "probe": "command -v bambu-studio"
+      },
+      "windows": {
+        "cmd": "bambu-studio.exe",
+        "probe": "where bambu-studio.exe"
+      }
+    },
+    "terminal": {
+      "linux": {
+        "cmd": "foot",
+        "probe": "command -v foot"
+      },
+      "windows": {
+        "cmd": "wt.exe",
+        "probe": "where wt.exe"
+      }
     }
   }
 }

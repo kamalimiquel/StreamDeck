@@ -14,7 +14,9 @@ PNG de 96 x 96 px (`magick -background none origen -resize 88x88 -gravity center
 | Isaac Sim | `isaac-sim.png` | Icono oficial de la app en el repo de Isaac Sim (`isaacsim.app.setup/data/nvidia-omniverse-isaacsim.ico`, fotograma de 256 px) |
 | Isaac Lab | `isaac-lab.png` | Isaac Lab no publica icono propio: su documentación usa el logotipo de NVIDIA (`IsaacLab/docs/source/_static/NVIDIA-logo-white.png`) |
 | MuJoCo | `mujoco.png` | Favicon de mujoco.org (48 px, escalado) |
-| Hora / Página 2 | `clock.png`, `next.png` | Dibujados para el proyecto (no corresponden a ningún programa) |
+| Bambu | `bambu.png` | Icono oficial de Bambu Studio, extraído del AppImage (`BambuStudio.png`, 192 px) |
+| Terminal | `terminal.png` | Icono de **foot** instalado (`/usr/share/icons/hicolor/scalable/apps/foot.svg`) |
+| Página 2 | `next.png` | Dibujada para el proyecto (no corresponde a ningún programa) |
 
 ## Aviso de marcas
 

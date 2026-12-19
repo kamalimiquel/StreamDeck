@@ -135,22 +135,21 @@ html, body {
 .key.ok { background: #1e3a2b; border-color: #3f8f63; }
 .key.error { background: #3d1f1f; border-color: #9b4b4b; }
 
+/* El aviso ocupa la barra de estado: asi no tapa ningun boton. */
 #toast {
   position: absolute;
-  left: 50%;
+  left: 0;
+  right: 0;
   top: 0;
-  margin-left: -220px;
-  width: 440px;
+  height: 27px;
+  line-height: 27px;
   text-align: center;
-  font-size: 13px;
-  line-height: 22px;
-  color: #cfd4da;
-  background: #191c20;
-  border: 1px solid #333941;
-  border-radius: 8px;
-  padding: 6px 10px;
+  font-size: 14px;
+  color: #e8eaed;
+  background: #2b323b;
+  border-bottom: 2px solid #3d4652;
   opacity: 0;
-  -webkit-transition: opacity 0.25s linear;
-  transition: opacity 0.25s linear;
+  -webkit-transition: opacity 0.2s linear;
+  transition: opacity 0.2s linear;
 }
 #toast.show { opacity: 1; }

@@ -12,8 +12,8 @@
       "buttons": [
         { "slot": 1, "id": "maps", "label": "Maps", "hint": "google maps", "icon": "maps", "action": { "type": "app.open", "target": "maps" } },
         { "slot": 2, "id": "calc", "label": "Calc", "hint": "calculadora", "icon": "calc", "action": { "type": "app.open", "target": "calc" } },
-        { "slot": 3, "id": "hora", "label": "Hora", "hint": "del agente", "icon": "clock", "action": { "type": "test.clock" } },
-        { "slot": 4, "id": "libre-4", "label": "—", "hint": "sin asignar", "disabled": true },
+        { "slot": 3, "id": "bambu", "label": "Bambu", "hint": "bambu studio", "icon": "bambu", "action": { "type": "app.open", "target": "bambu" } },
+        { "slot": 4, "id": "terminal", "label": "Terminal", "hint": "foot", "icon": "terminal", "action": { "type": "app.open", "target": "terminal" } },
         { "slot": 5, "id": "hermes", "label": "Hermes", "hint": "app de escritorio", "icon": "hermes", "action": { "type": "app.open", "target": "hermes" } },
         { "slot": 6, "id": "chatgpt", "label": "ChatGPT", "hint": "chatgpt.com", "icon": "chatgpt", "action": { "type": "app.open", "target": "chatgpt" } },
         { "slot": 7, "id": "whatsapp", "label": "WhatsApp", "hint": "web", "icon": "whatsapp", "action": { "type": "app.open", "target": "whatsapp" } },
