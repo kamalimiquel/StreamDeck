@@ -233,5 +233,27 @@ class AppOpenTest(unittest.TestCase):
         self.assertEqual(self.calls, [["galculator"]])
 
 
+class DockGuardTest(unittest.TestCase):
+    """Sin la tablet en el USB de este ordenador, no se ejecuta nada."""
+
+    def test_no_ejecuta_si_la_tablet_no_esta_en_este_equipo(self):
+        cfg = {
+            "token": "x",
+            "host_name": "prueba",
+            "dock_check": "adb",
+            "require_dock": True,
+            "tablet_serial": "serial-que-no-existe",
+            "pages_file": os.path.join(ROOT, "config", "pages.json"),
+            "apps": {"maps": {"linux": {"url": "https://www.google.com/maps"}}},
+        }
+        estado = agent.State(cfg)
+        llamadas = []
+        estado.launcher = llamadas.append
+        code, salida = estado.press("maps")
+        self.assertEqual(code, 409)
+        self.assertIn("dock", salida["detail"])
+        self.assertEqual(llamadas, [], "no deberia haber abierto nada")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

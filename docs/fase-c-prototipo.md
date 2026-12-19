@@ -134,6 +134,10 @@ Códigos: `401` token inválido, `400` botón desconocido, `409` acción no auto
 
 ## Seguridad (lo que garantiza el prototipo)
 
+- **Solo actúa el ordenador del dock.** Si `require_dock` está activo (por defecto cuando
+  `dock_check` es `adb`) y esta máquina **no ve la tablet en su USB**, cualquier pulsación se rechaza con
+  `409 este ordenador no tiene la tablet en el dock`. Así no se abre nada en el ordenador equivocado
+  cuando el panel apunta a otro equipo de la casa.
 - La tablet **nunca envía comandos**: envía el `id` de un botón. El agente lo resuelve contra su propia
   configuración; un id que no exista es un `400` y no se ejecuta nada.
 - `run_action()` es una **lista cerrada**: `test.ping`, `test.clock` y `app.open` (solo con destinos de

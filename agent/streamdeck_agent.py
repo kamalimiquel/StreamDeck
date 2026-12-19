@@ -113,6 +113,9 @@ class State:
             cfg.get("tablet_serial", ""),
             enabled=cfg.get("dock_check", "adb") == "adb",
         )
+        # Si esta maquina no ve la tablet por USB, no es la del dock: no ejecutar
+        # acciones (si no, se abren programas en el ordenador equivocado).
+        self.require_dock = bool(cfg.get("require_dock", cfg.get("dock_check", "adb") == "adb"))
         self.last_press = None
         self.press_count = 0
         self.launcher = None  # inyectable en pruebas
@@ -136,6 +139,10 @@ class State:
             return 400, {"result": "error", "detail": "boton desconocido: %s" % button_id}
         page_id, btn = found
         action = btn.get("action") or {}
+        if self.require_dock and not self.dock.state()["seen"]:
+            self.log("rechazada  %-16s este ordenador no ve la tablet por USB" % button_id)
+            return 409, {"result": "error",
+                         "detail": "este ordenador no tiene la tablet en el dock"}
         ahora = time.time()
         if ahora - self._last.get(button_id, 0.0) < self.dedupe_window:
             self.log("duplicada  %-16s ignorada (menos de %d ms)" % (button_id, self.dedupe_window * 1000))

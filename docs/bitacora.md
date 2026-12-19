@@ -436,3 +436,32 @@ Salidas posibles, para decidir:
 2. **Parchear el APK de Lightning**: recolorear los recursos del toolbar y volver a firmarlo. Necesita
    JDK + apktool, y al cambiar la firma hay que desinstalar y reinstalar (se pierden los ajustes del
    navegador).
+
+---
+
+## 2026-12-19 (decimotercero) — Un Windows en el dock: el agente no está ahí
+
+Situación: el usuario conecta un **ordenador Windows a la estación Dell** y pulsa Maps: no se abre nada.
+
+Diagnóstico, con medidas:
+
+- `adb devices` en este escritorio → **vacío**: la tablet ya no cuelga del USB de este PC, cuelga del
+  Windows (sigue en Wi-Fi: el ping a su IP responde y el panel sigue pidiendo `/api/status`).
+- El panel seguía apuntando a **este** agente (`192.168.1.173:8770`), así que una pulsación habría abierto
+  Chrome **en Linux**, no en el Windows. El agente, además, se había quedado caído en ese momento.
+- En la LAN hay dos Windows (SMB abierto): **192.168.1.167** y **192.168.1.183**. Ninguno tiene SSH (22)
+  ni RDP (3389) accesibles, así que **no puedo instalar el agente allí** desde aquí. El `win` de
+  `~/.ssh/config` (192.168.1.153) no responde: «No route to host».
+
+Cambio hecho (y probado): **guardia de dock**. Con `require_dock` (por defecto cuando `dock_check` es
+`adb`), el agente **rechaza las pulsaciones** si no ve la tablet en su USB:
+
+```
+status: {"host":"Escritorio","active":false,"dock":"la tablet no esta en este ordenador"}
+press maps: {"result":"error","detail":"este ordenador no tiene la tablet en el dock"}
+```
+
+Así no se abre nada en el ordenador equivocado. Pruebas: **18/18**.
+
+Lo que falta para que el panel mande en el Windows: el agente corriendo allí (Python 3 + este repo) y
+la tablet abriendo `http://<ip-del-windows>:8770/?t=<token>`. Para eso necesito entrar en el Windows.
