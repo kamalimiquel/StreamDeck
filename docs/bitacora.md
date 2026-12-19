@@ -277,3 +277,30 @@ de verificar.
 
 - Fase D: app WebView propia para cero cromo, arranque automático del agente y reconexión.
 - Cerrar las pestañas de más que han quedado abiertas en Lightning durante las pruebas.
+
+---
+
+## 2026-12-19 (octavo) — Fase A: clasificación del bloatware (sin ejecutar)
+
+### Hecho
+
+- Pregunta del usuario: si he eliminado ya las apps que no son necesarias. **Respuesta: no.** En la
+  tablet hay **0 paquetes desactivados** (`pm list packages -d` vacío); la especificación exige
+  aprobación previa.
+- Clasificados los **211 paquetes**: grupo1 seguras (133), grupo2 servicios Google (10), dudosas (22),
+  intocables (46). Volcado en `config/limpieza.txt` y explicado en `docs/fase-a-limpieza.md`.
+- Script `scripts/limpieza-tablet.sh`: **por defecto solo lista**; desactivar exige `desactivar grupo1`
+  y usa `pm disable-user --user 0` (reversible), con registro fechado en `docs/inventario/` y un
+  `revertir` que reactiva lo apuntado.
+
+### Evidencia
+
+- `pm list packages -d` → sin resultados (nada desactivado aún).
+- `bash scripts/limpieza-tablet.sh listar` → 133 + 10 + 22 paquetes en sus grupos, los 212 del
+  inventario cubiertos sin nombres inventados.
+- RAM de línea base antes de tocar nada: **MemFree ~359 MB** de 835 MB.
+
+### Decisión
+
+- No se desactiva nada hasta que el usuario elija grupo. El panel sigue abierto y conectado, y las
+  acciones Maps/Calc funcionando.

@@ -42,6 +42,7 @@ Reglas de diseño ya acordadas:
 | `docs/tablet-usb.md` | Cómo aparece la tablet en este escritorio (USB, MTP, ADB, colisiones de puerto). |
 | `docs/esquema-config.md` | Borrador del esquema JSON de páginas, botones y acciones. |
 | `docs/fase-c-prototipo.md` | El prototipo que ya funciona: piezas, cómo arrancarlo, API, seguridad y cortes. |
+| `docs/fase-a-limpieza.md` | Clasificación de los 211 paquetes y cómo desactivar bloatware de forma reversible (sin ejecutar). |
 | `docs/canal-datos.md` | Medidas del enlace (adb, forward/reverse, latencia, scrcpy) y las opciones USB vs Wi-Fi. |
 | `docs/inventario/` | Inventarios de paquetes de la tablet, con fecha. |
 | `docs/origen-tabdeck.md` | Copia literal de la especificación original *TabDeck*, como histórico. |
