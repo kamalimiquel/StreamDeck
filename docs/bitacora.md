@@ -405,3 +405,34 @@ de verificar.
 
 - Decidir si se hace `pacman -Syu` para poder instalar Bambu Studio desde el repo de Omarchy (o dejarlo
   en el portátil Windows, donde ya lo usas con la impresora).
+
+---
+
+## 2026-12-19 (duodécimo) — La barra del navegador no se puede pintar desde el panel
+
+Pedido: barra del navegador en negro, fondo de la URL negro y letras grises. **No es posible con
+Lightning 4.5.1**, y no es por falta de probar:
+
+- Esa barra **no es parte del panel**, es la interfaz del navegador: la página no puede estilarla.
+- Añadido `<meta name="theme-color" content="#000000">` a `panel/index.html`: Lightning lo ignora (otros
+  navegadores como Chrome sí lo usan). Probado: la barra sigue clara.
+- Revisadas las tres pantallas de ajustes de Lightning:
+  - **General**: Flash, bloquear anuncios/imágenes, JavaScript, proxy, color mode, user agent, descargas.
+    Ninguna opción de tema.
+  - **Display**: pestañas, cajones, ocultar barra de estado, full-screen, **Black status bar** (afecta a
+    la barra de estado de Android, que además está oculta al navegar), wide viewport, overview. Activado
+    y desactivado «Black status bar» para comprobarlo: la barra de la URL no cambia.
+  - **Advanced**: ventanas, cookies, restaurar pestañas, codificación, modo de render, contenido de la
+    caja de URL. Tampoco hay colores.
+- **Lightning 5.1.0** (que sí trae más tema) **no instala**: `INSTALL_FAILED_OLDER_SDK` en Android 4.2.2.
+
+Lo que sí queda, como cambio de esta sesión: **desmarcado «Restore lost tabs on start»**, que era lo que
+acumulaba pestañas al reabrir (llegamos a tener 5).
+
+Salidas posibles, para decidir:
+
+1. **App WebView propia** (Fase D): barra negra con la URL en gris —o directamente sin barra—, control
+   total. Necesita JDK + SDK de Android (~500 MB) y compilar/firmar el APK.
+2. **Parchear el APK de Lightning**: recolorear los recursos del toolbar y volver a firmarlo. Necesita
+   JDK + apktool, y al cambiar la firma hay que desinstalar y reinstalar (se pierden los ajustes del
+   navegador).
