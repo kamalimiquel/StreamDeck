@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Entornos locales
+.env
+*.local
+
+# SO
+.DS_Store
+Thumbs.db
+
+# Temporales
+*.log
+*.tmp

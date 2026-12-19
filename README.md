@@ -1,0 +1,61 @@
+# StreamDeck
+
+Panel táctil tipo *Stream Deck* hecho con una **Samsung Galaxy Tab 3 Lite SM-T110** (7", Android 4.2.2)
+conectada por USB al dock: la tablet es la superficie de botones y un **agente en Python 3** en el
+ordenador que esté activo en el dock (Windows 11 o Linux) ejecuta las acciones.
+
+- **Estado:** fase de definición y pruebas de viabilidad. No hay código de producto todavía.
+- **Nombre anterior:** el documento de especificación original se llamó *TabDeck*
+  (`~/Projects/TabDeck_Definicion.md`); este repositorio es su continuación con el nombre StreamDeck.
+
+## Cómo funciona (objetivo)
+
+```text
+Tablet SM-T110 (12 botones, 4 x 3)
+        |  USB al dock (datos por verificar; si no, Wi-Fi)
+        v
+Dock USB-C ------ Ordenador activo (Windows 11 / Linux)
+                          |
+                          v
+                 Agente StreamDeck (Python 3)
+                 |- perfil JSON común de botones/páginas
+                 |- adaptador Windows
+                 |- adaptador Linux X11
+                 `- adaptador Linux Wayland (según capacidades)
+```
+
+Reglas de diseño ya acordadas:
+
+- Interfaz horizontal, **4 columnas x 3 filas = 12 botones** grandes; para más acciones se añaden
+  páginas, no se encogen los botones.
+- Los botones son los mismos en todos los equipos; cambia solo el adaptador que ejecuta la acción.
+- Si no hay ordenador controlable, la tablet lo dice; nunca finge que la acción se ejecutó.
+- El agente ejecuta únicamente acciones autorizadas por configuración; nada de comandos arbitrarios
+  enviados desde la tablet.
+
+## Estructura del repositorio
+
+| Ruta | Qué hay |
+|---|---|
+| `docs/definicion.md` | Especificación funcional y técnica completa (fases A-D, criterios de aceptación). |
+| `docs/bitacora.md` | Diario de sesiones: qué se probó, qué se decidió y con qué evidencia. |
+| `docs/tablet-usb.md` | Cómo aparece la tablet en este escritorio (USB, MTP, ADB, colisiones de puerto). |
+| `docs/esquema-config.md` | Borrador del esquema JSON de páginas, botones y acciones. |
+
+## Estado de las fases
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| A | Preparación de la tablet (inventario, limpieza reversible) | Identificación hecha; ADB aplazado por decisión del usuario |
+| B | Viabilidad del canal USB (datos del dock, ADB, latencia) | En curso: la tablet ya se ve por USB y su almacenamiento se lee por MTP |
+| C | Prototipo mínimo (UI 4x3 + agente con un botón seguro) | Sin empezar |
+| D | Producto funcional (perfiles, páginas, instalación) | Sin empezar |
+
+## Restricciones vigentes
+
+- **No ejecutar comandos sobre la tablet** (ADB, root, desinstalar paquetes) sin autorización expresa.
+- Nada destructivo: ni flasheo, ni borrado de paquetes críticos, ni cambios irreversibles.
+- La tablet ocupa `/dev/ttyACM0`, el mismo nodo que la MKR WiFi 1010 de este escritorio: no flashear
+  la MKR con la tablet enchufada.
+
+Detalle completo en [`docs/definicion.md`](docs/definicion.md).
