@@ -10,7 +10,7 @@ PNG de 96 x 96 px (`magick -background none origen -resize 88x88 -gravity center
 | Hermes | `hermes.png` | Icono de la app de escritorio: `~/.hermes/hermes-agent/apps/desktop/assets/icon.png` |
 | ChatGPT | `chatgpt.png` | Logotipo de OpenAI desde Wikimedia Commons (`ChatGPT_logo.svg`); el favicon de openai.com solo trae 48 px |
 | WhatsApp | `whatsapp.png` | Favicon oficial de whatsapp.com (`favicon.ico`, 194 px) |
-| Nous | `nous.png` | `logo-favicon.png` del portal (`web-assets.nousresearch.com/portal/...`). Es la misma mascota que el icono de Hermes: es la marca de Nous, no un error |
+| Nous | `nous.png` | Logotipo de **Nous Research** (wordmark «NOUS RESEARCH»), del avatar oficial de la organización en GitHub (`github.com/nousresearch.png`, 420 px). Antes llevaba el favicon del portal, que es la misma mascota que el icono de Hermes y se confundían |
 | Isaac Sim | `isaac-sim.png` | Icono oficial de la app en el repo de Isaac Sim (`isaacsim.app.setup/data/nvidia-omniverse-isaacsim.ico`, fotograma de 256 px) |
 | Isaac Lab | `isaac-lab.png` | Isaac Lab no publica icono propio: su documentación usa el logotipo de NVIDIA (`IsaacLab/docs/source/_static/NVIDIA-logo-white.png`) |
 | MuJoCo | `mujoco.png` | Favicon de mujoco.org (48 px, escalado) |
