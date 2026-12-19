@@ -5,6 +5,7 @@
 html, body {
   margin: 0;
   padding: 0;
+  width: 100%;
   height: 100%;
   background: #101215;
   color: #e8eaed;
@@ -20,8 +21,6 @@ html, body {
   left: 0;
   right: 0;
   height: 26px;
-  line-height: 26px;
-  padding: 0 10px;
   background: #191c20;
   border-bottom: 1px solid #262a30;
   font-size: 12px;
@@ -29,10 +28,18 @@ html, body {
   white-space: nowrap;
   overflow: hidden;
 }
-#status span { display: inline-block; }
-#host { width: 32%; overflow: hidden; text-overflow: ellipsis; }
-#page-title { width: 36%; text-align: center; color: #e8eaed; font-size: 13px; }
-#conn { width: 30%; text-align: right; }
+/* Los tres trozos van posicionados, no en linea: los espacios en blanco entre
+   elementos inline sumaban ~6 px y el navegador se iba a scroll horizontal. */
+#status span {
+  position: absolute;
+  top: 0;
+  line-height: 26px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#host { left: 10px; width: 30%; }
+#page-title { left: 34%; width: 32%; text-align: center; color: #e8eaed; font-size: 13px; }
+#conn { right: 10px; width: 28%; text-align: right; }
 #conn.ok { color: #57d38c; }
 #conn.off { color: #e2764b; }
 
@@ -43,9 +50,7 @@ html, body {
   top: 27px;
   left: 0;
   right: 0;
-  /* 2 px de mas: asi la pagina se puede desplazar y el navegador esconde su
-     barra (modo pantalla completa de Lightning). Sin scroll no la esconde. */
-  bottom: -2px;
+  bottom: 0;
 }
 
 .btn {
@@ -73,8 +78,8 @@ html, body {
   right: 12px;
   top: 50%;
   margin-top: -22px;
-  font-size: 27px;
-  line-height: 30px;
+  font-size: 40px;
+  line-height: 44px;
   font-weight: 500;
   color: #f1f3f4;
   white-space: nowrap;
@@ -87,9 +92,9 @@ html, body {
   left: 12px;
   right: 12px;
   top: 50%;
-  margin-top: 8px;
-  font-size: 13px;
-  line-height: 18px;
+  margin-top: 12px;
+  font-size: 19px;
+  line-height: 24px;
   color: #8b939c;
   white-space: nowrap;
   overflow: hidden;
@@ -107,17 +112,17 @@ html, body {
 .key .ico {
   position: absolute;
   left: 50%;
-  top: 18px;
-  width: 58px;
-  height: 58px;
-  margin-left: -29px;
+  top: 14px;
+  width: 88px;
+  height: 88px;
+  margin-left: -44px;
 }
 .key.has-icon .label {
   top: auto;
-  bottom: 18px;
+  bottom: 12px;
   margin-top: 0;
-  font-size: 20px;
-  line-height: 24px;
+  font-size: 30px;
+  line-height: 34px;
   text-align: center;
 }
 .key.has-icon .hint { display: none; }
