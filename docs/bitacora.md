@@ -80,3 +80,35 @@ de verificar.
 
 - Decidir licencia (MIT / CC BY-SA para la documentación / ninguna).
 - Valorar si se publica también el documento original `TabDeck_Definicion.md` tal cual, como histórico.
+
+---
+
+## 2026-12-19 (ter) — Licencia MIT, el original en el repo y ADB instalado
+
+### Hecho
+
+1. **Licencia MIT** para todo el repositorio (`LICENSE`) y nota en el README.
+2. El documento original de *TabDeck* entra **literal** como [`origen-tabdeck.md`](origen-tabdeck.md)
+   (SHA-256 idéntico al de `~/Projects/TabDeck_Definicion.md`).
+3. Instalados `android-tools` 37.0.0.p1-1 y `scrcpy` 5.0.1-1 por pacman (autorizado por el usuario).
+4. Primera prueba de ADB con la tablet en el dock.
+
+### Evidencia
+
+- `adb version` → 1.0.41 / 37.0.0p1-android-tools; `scrcpy` presente en `/usr/sbin/scrcpy`.
+- `adb devices -l` → `3004e0b32d129100  unauthorized  usb:1-1.3.3  transport_id:1`.
+  **El dock pasa ADB**: el dispositivo se enumera por la ruta del dock.
+- Huella de la clave RSA de este equipo: `b4:99:cf:1c:3f:8d:af:a5:e5:1d:81:4d:1a:1e:22:fc`.
+
+### Decisión / estado
+
+- El canal USB sí sirve para comandos, a falta de la autorización en pantalla: **el bloqueo no es el
+  cable ni el dock, es el diálogo «¿Permitir depuración USB?» de la tablet** (Android 4.2.2).
+- Hasta que se acepte, `adb shell`, `adb forward` y `scrcpy` no son utilizables. No se toca nada más
+  de la tablet (inventario, limpieza) hasta autorizarla.
+
+### Siguiente paso
+
+- Aceptar en la tablet el diálogo con la huella de arriba (marcando «recordar» si aparece la casilla) y
+  repetir `adb devices`; luego `adb shell getprop ro.product.model`, `ro.build.version.release` e
+  inventario de paquetes.

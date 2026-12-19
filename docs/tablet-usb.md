@@ -66,13 +66,16 @@ archivos aunque el montaje funcione. No concluir «no hay dispositivo» desde es
 - La tablet está en **modo MTP** (desbloqueada y con «Transferencia de archivos» elegido). En «solo
   carga» no hay volumen MTP: importante para el arranque automático del panel.
 
-## ADB (pendiente de autorización)
+## ADB (instalado; el canal funciona, falta autorizar)
 
-- En este escritorio **no está instalado**: `adb: command not found`.
-- Disponible en repos oficiales: `extra/android-tools` (37.0.0.p1-1) y `extra/scrcpy` (5.0.1-1).
-- Con Android 4.2.2 **no dar por hecho `adb reverse`**; investigar `adb forward` + servicio en la tablet.
-- Cuidado con las autorizaciones RSA: la tablet tiene que aceptar la clave; en 4.2.2 el diálogo puede
-  requerir desbloquear la pantalla y repetirse tras suspender.
+- `android-tools` 37.0.0.p1-1 y `scrcpy` 5.0.1-1 instalados (2026-12-19).
+- **El dock transporta ADB**: `adb devices -l` ve la tablet.
+- Estado actual: **`unauthorized`** — falta que se acepte el diálogo «¿Permitir depuración USB?» en la
+  tablet. La huella de la clave de este equipo es
+  `b4:99:cf:1c:3f:8d:af:a5:e5:1d:81:4d:1a:1e:22:fc`.
+- Sin `adb reverse` fiable en Android 4.2.2: investigar `adb forward` + servicio en la tablet.
+- Tras suspender o reiniciar, el diálogo puede repetirse; para uso fijo conviene marcar «recordar».
+
 
 ## Colisión de puerto serie
 

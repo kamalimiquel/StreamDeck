@@ -41,6 +41,12 @@ Reglas de diseño ya acordadas:
 | `docs/bitacora.md` | Diario de sesiones: qué se probó, qué se decidió y con qué evidencia. |
 | `docs/tablet-usb.md` | Cómo aparece la tablet en este escritorio (USB, MTP, ADB, colisiones de puerto). |
 | `docs/esquema-config.md` | Borrador del esquema JSON de páginas, botones y acciones. |
+| `docs/origen-tabdeck.md` | Copia literal de la especificación original *TabDeck*, como histórico. |
+
+## Licencia
+
+MIT — ver [`LICENSE`](LICENSE). Cubre código y documentación. Si la documentación prefiere licencia
+propia (CC BY-SA), se pueden separar.
 
 ## Estado de las fases
 

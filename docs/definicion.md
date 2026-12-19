@@ -2,6 +2,7 @@
 
 **Origen:** este documento es la especificación *TabDeck* (`~/Projects/TabDeck_Definicion.md`,
 19 de diciembre de 2026), trasladada al repositorio `StreamDeck` con el nombre definitivo del proyecto.
+La copia literal del original se conserva en [`origen-tabdeck.md`](origen-tabdeck.md).
 **Estado:** especificación inicial; implementación pendiente.
 
 ## 1. Objetivo
