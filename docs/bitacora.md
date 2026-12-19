@@ -337,3 +337,35 @@ de verificar.
 - La limpieza por ADB queda **descartada en esta ROM** sin root. Vía que sí queda: desactivar a mano en
   Ajustes → Administrador de aplicaciones (reversible), o `am force-stop` para aliviar un rato.
 - Se le ofrece al usuario hacerlo por UI con adb para las apps que más RAM comen.
+
+---
+
+## 2026-12-19 (décimo) — Segunda y tercera fila llenas, y el panel se ve entero
+
+### Hecho
+
+1. Nuevos botones con acción real: **Hermes** (`hermes desktop --skip-build`), **ChatGPT**
+   (chatgpt.com), **WhatsApp** (web.whatsapp.com) y **Nous** (portal.nousresearch.com) en la fila 2;
+   **Isaac Sim**, **Isaac Lab** y **MuJoCo** en la fila 3. Siete iconos nuevos dibujados (SVG + PNG).
+2. El agente admite un **`probe`** por adaptador: si el programa no está, responde
+   `no instalado: <destino>` y no lanza nada (en vez de abrir y fallar en silencio).
+3. **La tercera fila se salía por abajo**: el WebView de Lightning es más alto que la zona visible
+   (la barra se superpone), así que `height: 100%` daba 588 px cuando solo se ven 555. Tope duro
+   `max-height: 528px` en la rejilla: las tres filas caben y las etiquetas se leen.
+4. El **aviso** (toast) estaba anclado al fondo de la página, que queda fuera de la pantalla: ahora se
+   coloca con JS sobre el borde inferior de la rejilla y sí se ve.
+
+### Evidencia
+
+- Pulsaciones desde el panel y por la API: `hermes`, `chatgpt`, `whatsapp` y `nous` → `ok`; Chrome
+  acaba con el título *«ChatGPT: Chat, Work, Create & Code with AI»* y antes *«Nous Portal»*; la
+  ventana de Hermes es la misma (el lanzador reutiliza la instancia, no abre otra).
+- `isaac-sim`, `isaac-lab` y `mujoco` → `error` con `no instalado` (MoJoCo incluso con
+  `ModuleNotFoundError`). Captura del aviso en rojo sobre la rejilla.
+- Captura con los 11 botones y las tres filas completas, etiquetas incluidas.
+- Pruebas: **17/17** (dos nuevas para `probe`).
+
+### Pendiente
+
+- Isaac Sim / Isaac Lab / MuJoCo: no están instalados aquí. Los adaptadores `windows` están puestos a
+  ojo (`isaac-sim.bat`, `isaaclab.bat`, `python -m mujoco.viewer`) y habrá que ajustarlos en el portátil.

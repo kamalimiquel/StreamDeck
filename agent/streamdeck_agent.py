@@ -183,6 +183,17 @@ def open_app(target, cfg, launcher=None):
     adap = (apps[target] or {}).get(platform_key())
     if not adap:
         return {"result": "error", "detail": "sin adaptador para %s en %r" % (platform_key(), target)}
+    # Comprobacion opcional: si el programa no esta, decirlo en vez de fallar en silencio.
+    probe = adap.get("probe")
+    if probe:
+        try:
+            listo = subprocess.run(probe, shell=True, capture_output=True, timeout=8)
+        except Exception as exc:  # noqa: BLE001
+            return {"result": "error", "detail": "no se pudo comprobar %r: %s" % (target, exc)}
+        if listo.returncode != 0:
+            motivo = (listo.stderr or listo.stdout or b"").decode("utf-8", "replace").strip().splitlines()
+            return {"result": "error",
+                    "detail": "no instalado: %s%s" % (target, (": " + motivo[-1]) if motivo else "")}
     if adap.get("url"):
         cmd = ["xdg-open", adap["url"]] if platform_key() != "windows" else ["cmd", "/c", "start", "", adap["url"]]
         nombre = adap["url"]

@@ -213,6 +213,19 @@ class AppOpenTest(unittest.TestCase):
         self.assertEqual(out["result"], "error")
         self.assertEqual(self.calls, [])
 
+    def test_probe_fallido_dice_no_instalado(self):
+        cfg = {"apps": {"isaac": {"linux": {"cmd": "isaac-sim", "probe": "exit 7"}}}}
+        out = agent.run_action({"type": "app.open", "target": "isaac"}, cfg, self.launcher)
+        self.assertEqual(out["result"], "error")
+        self.assertIn("no instalado", out["detail"])
+        self.assertEqual(self.calls, [])
+
+    def test_probe_correcto_abre(self):
+        cfg = {"apps": {"ok": {"linux": {"cmd": "galculator", "probe": "true"}}}}
+        out = agent.run_action({"type": "app.open", "target": "ok"}, cfg, self.launcher)
+        self.assertEqual(out["result"], "ok")
+        self.assertEqual(self.calls, [["galculator"]])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

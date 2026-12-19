@@ -51,6 +51,10 @@ html, body {
   left: 0;
   right: 0;
   bottom: 0;
+  /* Tope duro: en esta tablet el WebView mide mas alto que la zona visible (la
+     barra de Lightning se superpone) y la tercera fila se salia por abajo. Con
+     528 px caben las tres filas en los 600 px de pantalla. */
+  max-height: 528px;
 }
 
 .btn {
@@ -134,7 +138,7 @@ html, body {
 #toast {
   position: absolute;
   left: 50%;
-  bottom: 12px;
+  top: 0;
   margin-left: -220px;
   width: 440px;
   text-align: center;

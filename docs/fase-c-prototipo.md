@@ -43,6 +43,28 @@ Lo que **no** se ha conseguido y por qué:
 - Los 44 px restantes solo desaparecen con **una app propia** (WebView a pantalla completa, sin barra
   ninguna). Eso exige SDK de Android y compilar un APK — queda como tarea de Fase D.
 
+## Botones actuales (12)
+
+| Fila | Botones |
+|---|---|
+| 1 | Maps (`app.open` → Chrome con Google Maps) · Calc (`galculator`) · Hora (`test.clock`) · (libre) |
+| 2 | Hermes (`hermes desktop`) · ChatGPT (chatgpt.com) · WhatsApp (web.whatsapp.com) · Nous (portal.nousresearch.com) |
+| 3 | Isaac Sim · Isaac Lab · MuJoCo (los tres `app.open` con *probe*) · Página 2 |
+
+Cada uno lleva su icono dibujado (`panel/icons/<id>.svg` → PNG). Los iconos son propios: no se copia
+ningún logotipo de las apps.
+
+**`probe`: no fingir que algo se ha abierto.** Un adaptador puede traer un `probe` (comando de
+comprobación). Si devuelve error, el agente responde `409` con `no instalado: <destino>` y **no lanza
+nada**; la tablet lo enseña en rojo y con el motivo:
+
+- `isaac-sim` → `no instalado: isaac-sim`
+- `isaac-lab` → `no instalado: isaac-lab`
+- `mujoco` → `no instalado: mujoco: ModuleNotFoundError: No module named 'mujoco'`
+
+Es lo correcto: en este escritorio no están instalados (y MuJoCo, además, no arranca en este Celeron sin
+AVX). En el portátil Windows, cuando existan, bastará con ajustar los adaptadores `windows` de `apps`.
+
 ## Iconos y antirrebote
 
 - Cada botón puede llevar `"icon": "maps"` y el panel pinta `panel/icons/maps.png` encima de la

@@ -8,12 +8,84 @@
   "pages_file": "config/pages.json",
   "apps": {
     "maps": {
-      "linux": { "url": "https://www.google.com/maps" },
-      "windows": { "url": "https://www.google.com/maps" }
+      "linux": {
+        "url": "https://www.google.com/maps"
+      },
+      "windows": {
+        "url": "https://www.google.com/maps"
+      }
     },
     "calc": {
-      "linux": { "cmd": "galculator" },
-      "windows": { "cmd": "calc.exe" }
+      "linux": {
+        "cmd": "galculator",
+        "probe": "command -v galculator"
+      },
+      "windows": {
+        "cmd": "calc.exe"
+      }
+    },
+    "hermes": {
+      "linux": {
+        "cmd": "hermes desktop --skip-build",
+        "probe": "command -v hermes"
+      },
+      "windows": {
+        "cmd": "hermes.exe desktop"
+      }
+    },
+    "chatgpt": {
+      "linux": {
+        "url": "https://chatgpt.com"
+      },
+      "windows": {
+        "url": "https://chatgpt.com"
+      }
+    },
+    "whatsapp": {
+      "linux": {
+        "url": "https://web.whatsapp.com"
+      },
+      "windows": {
+        "url": "https://web.whatsapp.com"
+      }
+    },
+    "nous": {
+      "linux": {
+        "url": "https://portal.nousresearch.com"
+      },
+      "windows": {
+        "url": "https://portal.nousresearch.com"
+      }
+    },
+    "isaac-sim": {
+      "linux": {
+        "cmd": "isaac-sim",
+        "probe": "command -v isaac-sim"
+      },
+      "windows": {
+        "cmd": "isaac-sim.bat",
+        "probe": "where isaac-sim.bat"
+      }
+    },
+    "isaac-lab": {
+      "linux": {
+        "cmd": "isaaclab.sh",
+        "probe": "command -v isaaclab.sh"
+      },
+      "windows": {
+        "cmd": "isaaclab.bat",
+        "probe": "where isaaclab.bat"
+      }
+    },
+    "mujoco": {
+      "linux": {
+        "cmd": "python3 -m mujoco.viewer",
+        "probe": "python3 -c 'import mujoco'"
+      },
+      "windows": {
+        "cmd": "python -m mujoco.viewer",
+        "probe": "python -c \"import mujoco\""
+      }
     }
   }
 }

@@ -82,6 +82,17 @@
       var btn = byslot[slot] || { id: 'hueco-' + slot, label: '—', hint: 'sin definir', disabled: true };
       grid.appendChild(makeKey(slot, btn));
     }
+    placeToast();
+  }
+
+  /* El aviso se coloca sobre el borde inferior de la rejilla: anclado al fondo
+     de la pagina quedaba fuera de la zona visible en esta tablet. */
+  function placeToast() {
+    var grid = $('grid');
+    var toast = $('toast');
+    var alto = grid.offsetHeight || 0;
+    var arriba = (grid.offsetTop || 0) + alto - 46;
+    toast.style.top = (arriba > 40 ? arriba : 40) + 'px';
   }
 
   function makeKey(slot, btn) {
