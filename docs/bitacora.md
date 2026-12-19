@@ -48,3 +48,35 @@ de verificar.
 
 - Instalar `android-tools` y ejecutar `adb devices` (con autorización) para confirmar la depuración USB
   a través del dock — es lo que decide USB frente a Wi-Fi.
+
+---
+
+## 2026-12-19 (bis) — El repositorio se publica en GitHub, público
+
+### Hecho
+
+- Creado el repositorio remoto **https://github.com/kamalimiquel/StreamDeck** (público) y subida la
+  rama `main`.
+- Temas del repo: `streamdeck`, `android`, `tablet`, `samsung`, `python`, `dashboard`, `dock`.
+- Autoría revisada antes y después de subir: los commits van como
+  `kamalimiquel <57488753+kamalimiquel@users.noreply.github.com>` (correo `noreply`, no expone la
+  dirección real). La configuración **local** del repo no pisa la global; son la misma.
+
+### Evidencia
+
+- `gh api repos/kamalimiquel/StreamDeck --jq .visibility` → `public`, rama por defecto `main`.
+- Árbol remoto: los 6 ficheros exactos (`.gitignore`, `README.md` y los 4 de `docs/`), sin nada ignorado.
+- Cada fichero descargado del remoto por la API y **comparado por SHA-256 con el local**: los 6 idénticos.
+- Escaneo de fugas sobre el contenido **del remoto** (IPs de la LAN, `/home/<usuario>`, tokens,
+  contraseñas): cero coincidencias.
+- `curl` sin credenciales a `raw.githubusercontent.com/.../main/README.md` → **200**: público de verdad.
+
+### Decisiones
+
+- El repo es público porque lo pidió el usuario; aun así se revisó higiene antes de publicar, no después.
+- **Sin LICENSE por ahora**: es decisión del usuario, no se añade por defecto.
+
+### Pendiente
+
+- Decidir licencia (MIT / CC BY-SA para la documentación / ninguna).
+- Valorar si se publica también el documento original `TabDeck_Definicion.md` tal cual, como histórico.
