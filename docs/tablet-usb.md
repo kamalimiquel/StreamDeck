@@ -66,15 +66,17 @@ archivos aunque el montaje funcione. No concluir «no hay dispositivo» desde es
 - La tablet está en **modo MTP** (desbloqueada y con «Transferencia de archivos» elegido). En «solo
   carga» no hay volumen MTP: importante para el arranque automático del panel.
 
-## ADB (instalado; el canal funciona, falta autorizar)
+## ADB (instalado y autorizado)
 
-- `android-tools` 37.0.0.p1-1 y `scrcpy` 5.0.1-1 instalados (2026-12-19).
-- **El dock transporta ADB**: `adb devices -l` ve la tablet.
-- Estado actual: **`unauthorized`** — falta que se acepte el diálogo «¿Permitir depuración USB?» en la
-  tablet. La huella de la clave de este equipo es
-  `b4:99:cf:1c:3f:8d:af:a5:e5:1d:81:4d:1a:1e:22:fc`.
-- Sin `adb reverse` fiable en Android 4.2.2: investigar `adb forward` + servicio en la tablet.
-- Tras suspender o reiniciar, el diálogo puede repetirse; para uso fijo conviene marcar «recordar».
+- `android-tools` 37.0.0.p1-1 y `scrcpy` 5.0.1-1 instalados; `adb devices` da **`device`**.
+- Dispositivo: `model:SM_T110 product:goyawifi`, `Android 4.2.2` (SDK 17), build `JDQ39`,
+  fingerprint `samsung/goyawifixx/goyawifi:4.2.2/JDQ39/T110XXUANJ2:user/release-keys`, `ro.debuggable=0`.
+- `adb forward` sí; **`adb reverse` no** (`adb: error: closed`) — limitación real de 4.2.2.
+- **`scrcpy` no sirve en esta tablet**: intenta `reverse`, cae a `forward` y su servidor muere en el
+  dispositivo (`Segmentation fault`). Para evidencia visual, `screencap` + `adb pull`.
+- Medidas y decisiones de transporte en [`canal-datos.md`](canal-datos.md).
+- Inventario de paquetes del día: [`inventario/paquetes-2026-12-19.txt`](inventario/paquetes-2026-12-19.txt).
+
 
 
 ## Colisión de puerto serie

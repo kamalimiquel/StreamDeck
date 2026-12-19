@@ -41,6 +41,8 @@ Reglas de diseño ya acordadas:
 | `docs/bitacora.md` | Diario de sesiones: qué se probó, qué se decidió y con qué evidencia. |
 | `docs/tablet-usb.md` | Cómo aparece la tablet en este escritorio (USB, MTP, ADB, colisiones de puerto). |
 | `docs/esquema-config.md` | Borrador del esquema JSON de páginas, botones y acciones. |
+| `docs/canal-datos.md` | Medidas del enlace (adb, forward/reverse, latencia, scrcpy) y las opciones USB vs Wi-Fi. |
+| `docs/inventario/` | Inventarios de paquetes de la tablet, con fecha. |
 | `docs/origen-tabdeck.md` | Copia literal de la especificación original *TabDeck*, como histórico. |
 
 ## Licencia
@@ -52,8 +54,8 @@ propia (CC BY-SA), se pueden separar.
 
 | Fase | Contenido | Estado |
 |---|---|---|
-| A | Preparación de la tablet (inventario, limpieza reversible) | Identificación hecha; ADB aplazado por decisión del usuario |
-| B | Viabilidad del canal USB (datos del dock, ADB, latencia) | En curso: la tablet ya se ve por USB y su almacenamiento se lee por MTP |
+| A | Preparación de la tablet (inventario, limpieza reversible) | Identificación e **inventario hechos** (211 paquetes); limpieza pendiente de aprobación |
+| B | Viabilidad del canal USB (datos del dock, ADB, latencia) | **ADB probado de punta a punta**: `forward` sí, `reverse` no, latencia medida, `scrcpy` descartado; falta decidir transporte (ver `docs/canal-datos.md`) |
 | C | Prototipo mínimo (UI 4x3 + agente con un botón seguro) | Sin empezar |
 | D | Producto funcional (perfiles, páginas, instalación) | Sin empezar |
 

@@ -112,3 +112,48 @@ de verificar.
 - Aceptar en la tablet el diálogo con la huella de arriba (marcando «recordar» si aparece la casilla) y
   repetir `adb devices`; luego `adb shell getprop ro.product.model`, `ro.build.version.release` e
   inventario de paquetes.
+
+---
+
+## 2026-12-19 (cuater) — ADB autorizado: el canal USB funciona, con dos límites
+
+### Hecho
+
+1. Autorizada la depuración USB en la tablet; `adb devices` pasa a **`device`**.
+2. Identidad confirmada por el propio dispositivo (no por el descriptor USB genérico): **SM-T110**,
+   `goyawifi`, **Android 4.2.2 (SDK 17)**, build `JDQ39`, `ro.debuggable=0`.
+3. **Inventario de paquetes** guardado: [`inventario/paquetes-2026-12-19.txt`](inventario/paquetes-2026-12-19.txt)
+   (211 paquetes). Hay **Chrome 34.0.1847.114** y el navegador Samsung `4.2.2-T110XXUANJ2`.
+4. **Medido el canal** y documentado en [`canal-datos.md`](canal-datos.md): verificación de
+   `forward`/`reverse`, latencia de `adb shell`, `scrcpy`, `screencap`, `input`, pantalla y apagado.
+5. Despertada la pantalla (`input keyevent 224`: `mScreenOn=true`) y captura de prueba traída con
+   `screencap` + `adb pull` (PNG 600x1024 con la imagen girada: `screencap` en 4.2.2 no respeta la
+   rotación). La tablet está desbloqueada, en el cajón de aplicaciones, **interfaz en inglés**.
+
+### Límites encontrados (y no supuestos)
+
+- **`adb reverse` no existe** en esta tablet: `adb: error: closed`. Consecuencia: la tablet no puede
+  ofrecer un puerto al ordenador por el cable; el flujo lo inicia siempre el PC.
+- **`adb forward` sí funciona** (`tcp:18080 tcp:18080`) — es la vía por cable disponible.
+- **`scrcpy` queda descartado**: empuja su servidor, falla el `reverse`, cae al `forward` y el
+  servidor **muere en el dispositivo** (`Segmentation fault`, «Server connection failed»). No hay
+  espejo ni control remoto en esta tablet.
+- **59,4 ms de mediana** por `adb shell` (15 muestras, 36,6-113,6 ms): invocar adb por pulsación no
+  vale; hace falta conexión persistente.
+- Pantalla **1024x600** horizontal a 160 dpi; `screen_off_timeout` en **30 s** (hay que subirlo).
+  `svc power stayon true` acepta el cambio.
+
+### Decisión / estado
+
+- **Fase B cerrada en lo que se podía cerrar sin elegir transporte**: el dock pasa datos, ADB funciona,
+  MTP funciona; el `reverse` no está disponible y `scrcpy` no es una herramienta aquí.
+- Transporte **sin decidir**. Se documentan tres opciones y se recomienda probar **RNDIS (USB
+  tethering)** antes de escribir la interfaz, porque si sale elimina la dependencia del Wi-Fi y la
+  necesidad de un APK. Requiere la tablet a mano: cambiar la función USB puede dejar la tablet en
+  `rndis` sin MTP ni ADB hasta revertirlo desde sus ajustes.
+
+### Pendiente
+
+- Decidir si se prueba RNDIS; si no, elegir entre Wi-Fi con identificación por USB (opción A) y
+  servidor en la tablet con `adb forward` (opción B).
+- Nada de limpieza de paquetes todavía: el inventario está guardado, la clasificación no está aprobada.
