@@ -465,3 +465,21 @@ Así no se abre nada en el ordenador equivocado. Pruebas: **18/18**.
 
 Lo que falta para que el panel mande en el Windows: el agente corriendo allí (Python 3 + este repo) y
 la tablet abriendo `http://<ip-del-windows>:8770/?t=<token>`. Para eso necesito entrar en el Windows.
+
+---
+
+## 2026-12-20 — Pantalla: una hora de inactividad
+
+Pedido: la pantalla se apaga al cabo de **1 hora** sin actividad (antes estaba en «nunca»).
+
+Aplicado y leído de la tablet:
+
+```
+screen_off_timeout           = 3600000   (era 2147483647)
+stay_on_while_plugged_in     = 0         (era 7)
+dumpsys power: mStayOn=false, mScreenOffTimeoutSetting=3600000
+```
+
+Hizo falta **quitar también** `stay_on_while_plugged_in`: con 7 la pantalla no se apagaba nunca estando
+en el dock, aunque el *timeout* dijera lo contrario. Sin `svc` (en esta ROM lanza bugreport de 30 s): se
+toca con `settings put`. Se despierta tocando o con `input keyevent 224`.

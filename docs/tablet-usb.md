@@ -79,30 +79,32 @@ archivos aunque el montaje funcione. No concluir «no hay dispositivo» desde es
 
 
 
-## Pantalla siempre encendida (modo panel)
+## Pantalla: apagado por inactividad (1 hora)
 
-Aplicado el 2026-12-19 a petición del usuario. Son **ajustes del sistema**, persisten al reiniciar y se
-pueden revertir en cualquier momento:
-
-```bash
-adb shell settings put system screen_off_timeout 2147483647   # nunca apagar (era 30000 ms)
-adb shell svc power stayon true                               # stay_on_while_plugged_in = 7 (AC|USB|Wi-Fi)
-```
-
-Verificación (leído de la tablet, no supuesto):
+Estado actual (2026-12-20): la pantalla se apaga **tras una hora sin tocar nada**, aunque esté
+enchufada. Antes estaba a «nunca», que es lo que pedía el usuario el día anterior; se cambió a petición
+suya.
 
 ```bash
-adb shell settings get system screen_off_timeout          # 2147483647
-adb shell settings get global stay_on_while_plugged_in    # 7
-adb shell dumpsys power | grep -E "mStayOn|mScreenOffTimeoutSetting"   # mStayOn=true
+adb shell settings put system screen_off_timeout 3600000   # 1 hora en ms (antes 2147483647)
+adb shell settings put global stay_on_while_plugged_in 0  # que el "siempre encendido" no pise el tiempo
 ```
 
-- `stay_on_while_plugged_in = 7` mantiene la pantalla con **cualquier** fuente de alimentación
-  (AC, USB, inalámbrica). Con el dock enchufado, la pantalla no se apaga sola.
-- Ojo: eso **no** desactiva el bloqueo de pantalla ni impide apagarla con el botón. Si el panel tiene
-  que arrancar solo tras un reinicio, falta aún: desbloqueo automático, abrir el navegador en la URL
-  del panel y evitar que el lanzador vuelva a primer plano.
-- Para devolverlo: `settings put system screen_off_timeout 30000` y `svc power stayon false`.
+Verificación (leído de la tablet):
+
+```bash
+adb shell settings get system screen_off_timeout          # 3600000
+adb shell settings get global stay_on_while_plugged_in    # 0
+adb shell dumpsys power | grep -E "mStayOn|mScreenOffTimeoutSetting"   # mStayOn=false, 3600000
+```
+
+- Las dos cosas son necesarias: con `stay_on_while_plugged_in` a 7 (AC/USB/inalámbrico) la pantalla
+  **no se apagaba nunca** estando en el dock, hiciera lo que hiciera el *timeout*.
+- **No usar `svc power stayon false`**: en esta ROM `svc` lanza un bugreport de ~30 s y no aplica el
+  cambio. Se toca el ajuste directamente con `settings`.
+- Se despierta tocando la pantalla o con `adb shell input keyevent 224`.
+- Para volver a «nunca encendida»: `settings put system screen_off_timeout 2147483647` y
+  `settings put global stay_on_while_plugged_in 7`.
 
 ## Colisión de puerto serie
 
