@@ -220,7 +220,11 @@ def open_app(target, cfg, launcher=None):
 def session_env():
     """Entorno para lanzar apps graficas aunque el agente se haya arrancado sin
     sesion (p. ej. desde un shell sin WAYLAND_DISPLAY): busca el socket de
-    Wayland del usuario y lo pone."""
+    Wayland del usuario y lo pone.
+
+    En Windows no hay nada que arreglar: se hereda el entorno del servicio."""
+    if platform_key() != "linux":
+        return None
     env = os.environ.copy()
     runtime = env.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
     env["XDG_RUNTIME_DIR"] = runtime
@@ -236,9 +240,14 @@ def session_env():
 
 
 def default_launcher(cmd):
-    subprocess.Popen(cmd, start_new_session=True, stdin=subprocess.DEVNULL,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     env=session_env())
+    extra = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL,
+             "stderr": subprocess.DEVNULL, "env": session_env()}
+    if platform_key() == "windows":
+        # que el programa no muera con el agente y no herede su consola
+        extra["creationflags"] = getattr(subprocess, "DETACHED_PROCESS", 0)
+    else:
+        extra["start_new_session"] = True
+    subprocess.Popen(cmd, **extra)
 
 
 class Handler(BaseHTTPRequestHandler):
