@@ -47,7 +47,7 @@ Lo que **no** se ha conseguido y por qué:
 
 | Fila | Botones |
 |---|---|
-| 1 | Maps (`app.open` → Chrome con Google Maps) · Calc (`galculator`) · Bambu (`bambu-studio`) · Terminal (`foot`) |
+| 1 | Cerrar (`window.close` → cierra la ventana activa) · Calc (`galculator`) · Bambu (`bambu-studio`) · Terminal (`foot`) |
 | 2 | Hermes (`hermes desktop`) · ChatGPT (chatgpt.com) · WhatsApp (web.whatsapp.com) · Nous (portal.nousresearch.com) |
 | 3 | Isaac Sim · Isaac Lab · MuJoCo (los tres `app.open` con *probe*) · Página 2 |
 
@@ -113,8 +113,22 @@ la configuración **del agente**, no en la tablet:
 
 - `url` se abre con `xdg-open` (o `start` en Windows); `cmd` se lanza partido en argumentos con `shlex`.
 - Un `target` que no esté en `apps` es un **error 409** y no se ejecuta nada.
-- Probado de verdad: pulsar **Maps** deja en el escritorio una ventana de Chrome con título
-  *«Google Maps»*; pulsar **Calc** arranca `galculator` (proceso vivo y ventana con clase `galculator`).
+- Probado de verdad: pulsar **Calc** arranca `galculator` (proceso vivo y ventana con clase `galculator`).
+
+### Cerrar la ventana activa (`window.close`)
+
+El primer botón de la página principal cierra **la ventana que tenga el foco** en el ordenador del dock.
+No lleva argumentos: la acción es `{"type": "window.close"}`, sin destino ni id de ventana, así que la
+tablet no puede elegir *qué* cerrar más allá de lo que el usuario tenga delante.
+
+- En Linux/Wayland (Hyprland) usa `hyprctl dispatch`. Con la configuración Lua de Hyprland 0.5x el
+  dispatcher clásico `killactive` ya no vale (`hl.dispatch: expected a dispatcher`): el bueno es
+  `hl.dsp.window.close()`. El agente prueba ese primero y cae a `killactive` si la versión es antigua.
+- Si no hay Hyprland, intenta `xdotool getactivewindow windowkill` y `wmctrl -c :ACTIVE:`.
+- En Windows **no está implementado**: devuelve error con ese motivo en vez de fingir que cerró algo.
+- El icono (`panel/icons/close.png`) es un dibujo propio, como la flecha de *Página 2*: no es el icono
+  de ningún programa. Probado con un toque real: `presses: 1, action: window.close, id: cerrar` y la
+  calculadora abierta en el escritorio desaparece.
 - **Trampa de la sesión gráfica:** si el agente no se arranca desde la sesión del escritorio (por
   ejemplo desde un shell sin `WAYLAND_DISPLAY`), las apps gráficas nacen y mueren al instante
   (`[galculator] <defunct>`). El agente rellena el entorno en `session_env()` buscando el socket
@@ -127,7 +141,7 @@ la configuración **del agente**, no en la tablet:
 |---|---|
 | `GET /` , `/panel.css`, `/panel.js` | Sirve el panel (sin token: no hay secretos en el HTML). |
 | `GET /api/config?t=…` | Devuelve páginas y botones. |
-| `GET /api/status?t=…` | `{host, active, dock, presses, last_press, uptime_s}`. El panel lo consulta cada 3 s. |
+| `GET /api/status?t=…` | `{host, alias, active, dock, presses, last_press, uptime_s}`. `host` es el **nombre real** de la máquina (`socket.gethostname()`); `alias` es el `host_name` de la configuración. El panel lo consulta cada 3 s. |
 | `POST /api/press` con `{"id":"<boton>"}` y el token en `X-StreamDeck-Token` | Ejecuta la acción de ese botón. |
 
 Códigos: `401` token inválido, `400` botón desconocido, `409` acción no autorizada por la lista cerrada.

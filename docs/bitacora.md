@@ -534,3 +534,37 @@ Pendiente de fondo, dos cosas:
   pero aquí no hay nada equivalente: si esta IP cambia, hay que reabrir la pestaña a mano.
 - **Traspaso entre ordenadores**: cuando la tablet cambia de dock, ningún agente reapunta al otro. Es la
   transición que el despliegue de Windows dejó sin verificar (`docs/windows-11.md`).
+
+---
+
+## 2026-12-21 (segundo) — El nombre del ordenador, el botón de cerrar y la barra que no se deja ocultar
+
+Tres encargos y una pregunta. Dos hechos y verificados; el tercero, no conseguido, con las pruebas.
+
+**1. Arriba a la izquierda, el nombre del ordenador.** El panel enseñaba el `host_name` de la
+configuración («Escritorio»), que es un alias. Ahora el agente manda `host` = `socket.gethostname()`
+(«omarchy» en este equipo, el nombre del Windows en el otro) y `alias` aparte. En la tablet se lee
+`omarchy` y, cuando el dock está en el Windows, saldrá el nombre de ese equipo.
+
+**2. El primer botón cierra la ventana activa.** `Maps` sale de la página principal y en su sitio va
+**Cerrar** con una X dibujada (`panel/icons/close.png`, 96x96, hecha con ImageMagick: roja, trazos
+redondeados). Acción nueva en la lista cerrada: `{"type": "window.close"}`, sin argumentos.
+En Hyprland 0.5x el dispatcher clásico ya no existe: `hyprctl dispatch killactive` responde
+`hl.dispatch: expected a dispatcher (e.g. hl.dsp.window.close())`, y el que funciona es
+`hl.dsp.window.close()`. El agente prueba ese y cae a `killactive`, `xdotool` o `wmctrl` según lo que
+haya. En Windows no está implementado y lo dice. Verificado con un toque real en la tablet, con
+`galculator` delante: `presses: 1, action: window.close, id: cerrar` y la ventana desaparece.
+
+**3. La barra del navegador como vista inicial: no conseguido.** Medido en la tablet:
+`window.innerHeight` = 600 con la barra puesta; `document.documentElement.scrollHeight` = 600 aunque se
+añada una franja de 60 u 80 px al final, y `window.scrollTo`, `documentElement.scrollTop` y
+`body.scrollTop` se quedan todos en 0: el WebView no deja desplazar el documento, así que no hay scroll
+que dispare el gesto de Lightning. Tampoco lo dispara un `input swipe` sintético por ADB (probado corto,
+largo y en cuatro coordenadas), que sí lo hizo una vez con la maquetación anterior. Conclusión: sin saber
+el gesto exacto que usa el usuario con el dedo, no se puede reproducir desde código. Queda pendiente.
+
+**Pregunta: ¿qué pasa al intercambiar el escritorio y el Windows en el dock?** Nada automático. La
+tablet abre la URL que le dieron por última vez; el agente del otro equipo no la reapunta. Con el
+Windows apagado se ve como «sin ordenador» (ver la entrada anterior). Las salidas: que cada equipo, al
+ver la tablet en su USB, abra la pestaña con su propia dirección —el runtime de Windows ya lo hace,
+aquí no existe todavía— o fijar direcciones por MAC y cambiar a mano.

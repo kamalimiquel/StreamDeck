@@ -22,8 +22,10 @@ import argparse
 import hmac
 import json
 import os
+import platform
 import shlex
 import shutil
+import socket
 import subprocess
 import sys
 import threading
@@ -39,7 +41,18 @@ SAFE_ACTIONS = {
     "test.ping": "prueba segura: no se ha ejecutado nada",
     "test.clock": None,  # devuelve la hora del agente
     "app.open": None,    # resuelve cfg["apps"][target] y lo abre
+    "window.close": None,  # cierra la ventana activa del escritorio
 }
+
+
+def machine_name(cfg=None):
+    """Nombre real del ordenador donde corre el agente: es el que la tablet
+    muestra como «ordenador conectado». `host_name` de la configuracion es solo
+    un alias de cortesia y no sustituye al nombre de la maquina."""
+    for valor in (socket.gethostname(), platform.node(), os.environ.get("COMPUTERNAME")):
+        if valor and valor.strip():
+            return valor.strip()
+    return "ordenador"
 
 
 def platform_key():
@@ -103,7 +116,9 @@ class State:
     def __init__(self, cfg):
         self.cfg = cfg
         self.token = str(cfg["token"])
-        self.host_name = cfg.get("host_name") or os.uname().nodename
+        self.machine = machine_name()
+        # `host_name` queda como alias de cortesia; lo que se muestra es la maquina.
+        self.host_name = cfg.get("host_name") or self.machine
         self.pages = load_json(self._pages_path())["pages"]
         self.buttons = {}
         for page in self.pages:
@@ -119,6 +134,7 @@ class State:
         self.last_press = None
         self.press_count = 0
         self.launcher = None  # inyectable en pruebas
+        self.closer = None    # inyectable en pruebas (window.close)
         self.dedupe_window = float(cfg.get("dedupe_ms", 800)) / 1000.0
         self._last = {}
         self.started = time.time()
@@ -150,7 +166,7 @@ class State:
         self._last[button_id] = ahora
         self.press_count += 1
         self.last_press = {"id": button_id, "at": time.time(), "action": action.get("type")}
-        outcome = run_action(action, self.cfg, self.launcher)
+        outcome = run_action(action, self.cfg, self.launcher, self.closer)
         self.log("pulsacion %-16s pagina=%-10s accion=%-10s -> %s"
                  % (button_id, page_id, action.get("type"), outcome["result"]))
         return (200 if outcome["result"] == "ok" else 409), outcome
@@ -158,7 +174,8 @@ class State:
     def status(self):
         dock = self.dock.state()
         return {
-            "host": self.host_name,
+            "host": self.machine,
+            "alias": self.host_name,
             "active": bool(dock["seen"]),
             "dock": dock["reason"],
             "presses": self.press_count,
@@ -167,10 +184,10 @@ class State:
         }
 
 
-def run_action(action, cfg=None, launcher=None):
+def run_action(action, cfg=None, launcher=None, closer=None):
     """Lista cerrada: devuelve siempre un dict con result/detail.
 
-    `launcher` se inyecta en las pruebas para no abrir programas de verdad.
+    `launcher` y `closer` se inyectan en las pruebas para no tocar el escritorio.
     """
     kind = action.get("type")
     if kind not in SAFE_ACTIONS:
@@ -179,7 +196,60 @@ def run_action(action, cfg=None, launcher=None):
         return {"result": "ok", "detail": "hora del agente: " + time.strftime("%H:%M:%S")}
     if kind == "app.open":
         return open_app(action.get("target"), cfg or {}, launcher)
+    if kind == "window.close":
+        return close_active_window(closer)
     return {"result": "ok", "detail": SAFE_ACTIONS[kind]}
+
+
+def hypr_signature(runtime=None):
+    """Firma de la instancia de Hyprland: el nombre del directorio de $XDG_RUNTIME_DIR/hypr."""
+    runtime = runtime or os.environ.get("XDG_RUNTIME_DIR") or "/run/user/%d" % os.getuid()
+    base = os.path.join(runtime, "hypr")
+    try:
+        instancias = sorted(d for d in os.listdir(base) if os.path.isdir(os.path.join(base, d)))
+    except OSError:
+        return ""
+    return instancias[0] if instancias else ""
+
+
+def run_capture(cmd, env=None):
+    """Ejecuta y devuelve (codigo, salida). Separa el proceso del agente."""
+    proc = subprocess.run(cmd, env=env, stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=8)
+    return proc.returncode, proc.stdout.decode("utf-8", "replace").strip()
+
+
+def close_active_window(closer=None):
+    """Cierra la ventana que tenga el foco en el escritorio de este ordenador.
+
+    La tablet no manda comandos: esto es una accion cerrada y sin argumentos, y
+    solo actua sobre la ventana activa del equipo que tiene la tablet en el dock.
+    """
+    if platform_key() == "windows":
+        return {"result": "error",
+                "detail": "window.close aun no tiene adaptador para Windows"}
+    run = closer or run_capture
+    env = session_env() or os.environ.copy()
+    if shutil.which("hyprctl"):
+        firma = env.get("HYPRLAND_INSTANCE_SIGNATURE") or hypr_signature(env.get("XDG_RUNTIME_DIR"))
+        if firma:
+            env = dict(env, HYPRLAND_INSTANCE_SIGNATURE=firma)
+            # Hyprland >= 0.5x con configuracion Lua: el dispatcher va en Lua.
+            # En versiones anteriores el nombre clasico sigue siendo killactive.
+            for dispatcher in ("hl.dsp.window.close()", "killactive"):
+                codigo, salida = run(["hyprctl", "dispatch", dispatcher], env)
+                if codigo == 0 and (salida == "" or salida.splitlines()[0].strip() == "ok"):
+                    return {"result": "ok", "detail": "ventana activa cerrada"}
+        return {"result": "error", "detail": "no hay ventana activa que cerrar"}
+    for herramienta, args in (("xdotool", ["getactivewindow", "windowkill"]),
+                              ("wmctrl", ["-c", ":ACTIVE:"])):
+        if shutil.which(herramienta):
+            codigo, salida = run([herramienta] + args, env)
+            if codigo == 0:
+                return {"result": "ok", "detail": "ventana activa cerrada"}
+            return {"result": "error", "detail": "no se pudo cerrar: " + salida}
+    return {"result": "error",
+            "detail": "sin herramienta para cerrar ventanas (hyprctl, wmctrl o xdotool)"}
 
 
 def open_app(target, cfg, launcher=None):
@@ -308,7 +378,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send_json(401, {"result": "error", "detail": "token invalido"})
             if path == "/api/config":
                 return self._send_json(200, {
-                    "host": self.state.host_name,
+                    "host": self.state.machine,
+                    "alias": self.state.host_name,
                     "panel": load_json(self.state._pages_path()).get("panel", {}),
                     "pages": self.state.pages,
                 })

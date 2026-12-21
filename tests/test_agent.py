@@ -108,7 +108,8 @@ class AgentTest(unittest.TestCase):
         status, body = self.get("/api/config")
         data = json.loads(body.decode("utf-8"))
         self.assertEqual(status, 200)
-        self.assertEqual(data["host"], "Maquina de prueba")
+        self.assertEqual(data["host"], agent.machine_name())
+        self.assertEqual(data["alias"], "Maquina de prueba")
         self.assertEqual([p["id"] for p in data["pages"]], ["principal", "pagina2"])
         self.assertEqual(len(data["pages"][0]["buttons"]), 12)
 
@@ -141,7 +142,8 @@ class AgentTest(unittest.TestCase):
         status, body = self.get("/api/status")
         data = json.loads(body.decode("utf-8"))
         self.assertEqual(status, 200)
-        self.assertEqual(data["host"], "Maquina de prueba")
+        self.assertEqual(data["host"], agent.machine_name())
+        self.assertEqual(data["alias"], "Maquina de prueba")
         self.assertFalse(data["active"])
         self.assertIsInstance(data["presses"], int)
 
@@ -171,8 +173,8 @@ class AgentTest(unittest.TestCase):
         llamadas = []
         self.state.launcher = llamadas.append
         try:
-            s1, d1 = self.post("/api/press", {"id": "maps"})
-            s2, d2 = self.post("/api/press", {"id": "maps"})
+            s1, d1 = self.post("/api/press", {"id": "calc"})
+            s2, d2 = self.post("/api/press", {"id": "calc"})
         finally:
             self.state.launcher = None
         self.assertEqual(s1, 200)
@@ -249,10 +251,45 @@ class DockGuardTest(unittest.TestCase):
         estado = agent.State(cfg)
         llamadas = []
         estado.launcher = llamadas.append
-        code, salida = estado.press("maps")
+        code, salida = estado.press("calc")
         self.assertEqual(code, 409)
         self.assertIn("dock", salida["detail"])
         self.assertEqual(llamadas, [], "no deberia haber abierto nada")
+
+
+class WindowCloseTest(unittest.TestCase):
+    """window.close: accion cerrada, sin argumentos, sobre la ventana activa."""
+
+    def test_cierra_con_el_primer_dispatcher_que_responda(self):
+        comandos = []
+
+        def falso(cmd, env=None):
+            comandos.append(cmd)
+            return 0, "ok"
+
+        out = agent.run_action({"type": "window.close"}, {}, None, falso)
+        self.assertEqual(out["result"], "ok")
+        self.assertEqual(comandos, [["hyprctl", "dispatch", "hl.dsp.window.close()"]])
+
+    def test_si_falla_el_primero_prueba_el_clasico(self):
+        comandos = []
+
+        def falso(cmd, env=None):
+            comandos.append(cmd)
+            return 0, "ok" if len(comandos) > 1 else "error: sin ventana"
+
+        out = agent.run_action({"type": "window.close"}, {}, None, falso)
+        self.assertEqual(out["result"], "ok")
+        self.assertEqual([c[-1] for c in comandos], ["hl.dsp.window.close()", "killactive"])
+
+    def test_sin_ventana_lo_dice(self):
+        out = agent.run_action({"type": "window.close"}, {}, None, lambda cmd, env=None: (1, "error"))
+        self.assertEqual(out["result"], "error")
+        self.assertIn("ventana", out["detail"])
+
+    def test_la_accion_no_admite_argumentos(self):
+        # el boton solo lleva el tipo: no hay forma de cerrar "otra" ventana
+        self.assertIn("window.close", agent.SAFE_ACTIONS)
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@
       "id": "principal",
       "title": "Principal",
       "buttons": [
-        { "slot": 1, "id": "maps", "label": "Maps", "hint": "google maps", "icon": "maps", "action": { "type": "app.open", "target": "maps" } },
+        { "slot": 1, "id": "cerrar", "label": "Cerrar", "hint": "ventana activa", "icon": "close", "action": { "type": "window.close" } },
         { "slot": 2, "id": "calc", "label": "Calc", "hint": "calculadora", "icon": "calc", "action": { "type": "app.open", "target": "calc" } },
         { "slot": 3, "id": "bambu", "label": "Bambu", "hint": "bambu studio", "icon": "bambu", "action": { "type": "app.open", "target": "bambu" } },
         { "slot": 4, "id": "terminal", "label": "Terminal", "hint": "foot", "icon": "terminal", "action": { "type": "app.open", "target": "terminal" } },
