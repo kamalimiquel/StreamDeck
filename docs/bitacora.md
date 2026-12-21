@@ -568,3 +568,28 @@ tablet abre la URL que le dieron por última vez; el agente del otro equipo no l
 Windows apagado se ve como «sin ordenador» (ver la entrada anterior). Las salidas: que cada equipo, al
 ver la tablet en su USB, abra la pestaña con su propia dirección —el runtime de Windows ya lo hace,
 aquí no existe todavía— o fijar direcciones por MAC y cambiar a mano.
+
+---
+
+## 2026-12-21 (tercero) — El runtime de Linux: la tablet se reapunta sola al ordenador del dock
+
+Pedido: «que cada ordenador, al ver la tablet en su USB, abra él mismo la pestaña con su IP y su token».
+Era la transición que faltaba al mover el dock entre el escritorio y el Windows.
+
+Hecho: `scripts/linux_runtime.py`, el equivalente Linux del `windows_runtime.py`, corriendo como servicio de
+usuario (`~/.config/systemd/user/streamdeck-runtime.service`, `enable --now`). Cada 3 s mira `adb devices`;
+si la tablet aparece, si cambia la IP LAN de este equipo o si el navegador de la tablet ya no está vivo,
+abre `http://<ip>:8770/?t=<token>` con `am force-stop` + `am start` (una sola pestaña). Con la misma URL
+abierta y el navegador vivo no toca nada; 10 s de margen entre intentos fallidos.
+
+Comprobado en la tablet: a los 5 s de arrancar el servicio, `panel abierto en la tablet:
+http://192.168.1.173:8770/` con una pestaña; 20 s después, registro vacío. `am force-stop` del navegador →
+reapertura sola en 6 s y luego silencio. Detalle en `docs/runtime.md`; 6 pruebas nuevas
+(`tests/test_runtime.py`), 32 en total.
+
+Lo que sigue sin resolverse es la barra del navegador como vista inicial. El usuario dice que basta
+arrastrar un dedo de abajo arriba por el centro, y con el dedo funciona, pero no se puede reproducir desde
+el software de este lado: `input swipe` sintético no dispara el gesto (en 4.2.2 no acepta duración, solo
+cuatro argumentos), el documento no se puede desplazar por código y `/dev/input/event1` es `root:input`,
+así que sin root tampoco hay `sendevent`. Lightning tiene *Full-screen mode* activado: esconde la barra al
+desplazar, y no hay ajuste para que arranque sin ella.

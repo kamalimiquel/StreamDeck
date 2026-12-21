@@ -46,6 +46,7 @@ Reglas de diseño ya acordadas:
 | `docs/fase-a-limpieza.md` | Clasificación de los 211 paquetes y cómo desactivar bloatware de forma reversible (sin ejecutar). |
 | `docs/canal-datos.md` | Medidas del enlace (adb, forward/reverse, latencia, scrcpy) y las opciones USB vs Wi-Fi. |
 | `docs/windows-11.md` | Despliegue del agente en el Windows 11 del dock: instalador, adaptadores, WhatsApp nativo y verificación. |
+| `docs/runtime.md` | Runtime: que cada ordenador abra la tablet en su panel al verla en el USB (`scripts/linux_runtime.py`). |
 | `docs/inventario/` | Inventarios de paquetes de la tablet, con fecha. |
 | `docs/origen-tabdeck.md` | Copia literal de la especificación original *TabDeck*, como histórico. |
 
