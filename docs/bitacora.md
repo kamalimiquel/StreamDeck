@@ -486,19 +486,51 @@ toca con `settings put`. Se despierta tocando o con `input keyevent 224`.
 
 ---
 
-## 2026-12-21 — «La tablet no reacciona»: la IP del escritorio había cambiado
+## 2026-12-20 (segundo) — Windows 11 en el dock: agente instalado y documentado
+
+El despliegue se hizo ese día en el Windows que estaba en la estación Dell, ejecutando el instalador en la
+sesión normal del usuario (en una sesión restringida Windows denegaba la interfaz USB con `Error 5: Access
+is denied`, que no es un fallo del panel). Quedó registrado en **`docs/windows-11.md`**, con lo comprobado
+y lo que falta por comprobar:
+
+- Instalador, ADB local, panel HTTP, iconos, autenticación y guardia de dock validados; inicio automático
+  por usuario (`HKCU\...\Run`) y agente lanzado con `pythonw.exe`.
+- Correcciones de portabilidad en el agente: rutas estáticas sin separador inicial, límite de `panel/` con
+  rutas canónicas de Windows, `cmd` como lista de argumentos (nombres con espacios), `socket.gethostname()`
+  y `adb_path`.
+- WhatsApp pasa de `https://web.whatsapp.com` a la **aplicación de Windows** por AppUserModelID
+  (`5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App`), comprobado con `Get-StartApps` y cargado al reiniciar
+  el agente con `RESTART_WINDOWS.cmd`.
+- Pendiente: alcance real de la regla de firewall y la pulsación de WhatsApp tras ese reinicio.
+
+Aviso de estado: los ficheros del instalador (`INSTALL_WINDOWS.cmd`, `scripts/*_windows*.py`,
+`Enable-Firewall.ps1`, `tests/test_windows_setup.py`) **siguen solo en aquel equipo**, no en este repo; lo
+que sí está aquí es el cambio del agente del commit `968e674`. El documento lo dice en su primera nota.
+
+---
+
+## 2026-12-21 — «La tablet no reacciona»: apuntaba a un ordenador que ya no está
 
 Síntoma: el panel se veía en la tablet, pero el indicador decía **sin ordenador** y ningún botón hacía nada.
 El agente estaba `active: true` y con la tablet en el dock (`dock: device`), y recibía `/api/status` cada
 3 s, pero `presses: 0`.
 
-Causa: el lease DHCP del escritorio pasó de `192.168.1.183` a `192.168.1.173`. La pestaña de Lightning
-seguía apuntando a `.183` (muerta: `ip neigh` → `FAILED`), así que la página se pintaba desde caché pero
-sus sondeos de estado y sus pulsaciones no llegaban a ninguna parte.
+Causa: la pestaña de Lightning apuntaba a `192.168.1.183`, que **no es este escritorio**. La bitácora del
+19 de diciembre identifica `.183` como uno de los dos Windows del dock (SMB abierto), y hoy no responde ni
+a ping ni a HTTP (`ip neigh` → `FAILED`); el escritorio es `192.168.1.173` desde al menos esa fecha. Es el
+caso ya previsto: el panel abre el agente del ordenador donde se lanzó por última vez y, si ese equipo se
+apaga o cambia de dirección, la página se sigue pintando desde caché pero sus sondeos de estado y sus
+pulsaciones no llegan a ninguna parte (`presses: 0` en el agente local, que sí está `active: true` porque
+tiene la tablet en su USB).
 
 Arreglo inmediato: `am force-stop acr.browser.lightning` y `am start` con
 `http://192.168.1.173:8770/?t=<token>`. Comprobado: indicador «conectado», y un toque en *Calc* deja
 `presses: 1, action: app.open, id: calc` y abre galculator en el escritorio.
 
-Pendiente de fondo: fijar la dirección (reserva DHCP por MAC `e4:42:a6:10:88:fd` en el router, o IP
-estática en el escritorio). Sin eso, el panel se rompe otra vez en el siguiente cambio de lease.
+Pendiente de fondo, dos cosas:
+
+- **Dirección estable** para cada ordenador del dock: reserva DHCP por MAC (`e4:42:a6:10:88:fd` para el
+  escritorio) o IP estática. El lanzador del agente Windows ya reapunta la tablet a su propia dirección,
+  pero aquí no hay nada equivalente: si esta IP cambia, hay que reabrir la pestaña a mano.
+- **Traspaso entre ordenadores**: cuando la tablet cambia de dock, ningún agente reapunta al otro. Es la
+  transición que el despliegue de Windows dejó sin verificar (`docs/windows-11.md`).

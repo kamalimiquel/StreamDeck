@@ -4,7 +4,8 @@ Panel táctil tipo *Stream Deck* hecho con una **Samsung Galaxy Tab 3 Lite SM-T1
 conectada por USB al dock: la tablet es la superficie de botones y un **agente en Python 3** en el
 ordenador que esté activo en el dock (Windows 11 o Linux) ejecuta las acciones.
 
-- **Estado:** fase de definición y pruebas de viabilidad. No hay código de producto todavía.
+- **Estado:** prototipo (fase C) funcionando en la tablet, con agente Linux y un despliegue hecho en un
+  Windows 11 del dock (`docs/windows-11.md`). Falta la fase D: perfiles, páginas e instalación.
 - **Nombre anterior:** el documento de especificación original se llamó *TabDeck*
   (`~/Projects/TabDeck_Definicion.md`); este repositorio es su continuación con el nombre StreamDeck.
 
@@ -44,6 +45,7 @@ Reglas de diseño ya acordadas:
 | `docs/fase-c-prototipo.md` | El prototipo que ya funciona: piezas, cómo arrancarlo, API, seguridad y cortes. |
 | `docs/fase-a-limpieza.md` | Clasificación de los 211 paquetes y cómo desactivar bloatware de forma reversible (sin ejecutar). |
 | `docs/canal-datos.md` | Medidas del enlace (adb, forward/reverse, latencia, scrcpy) y las opciones USB vs Wi-Fi. |
+| `docs/windows-11.md` | Despliegue del agente en el Windows 11 del dock: instalador, adaptadores, WhatsApp nativo y verificación. |
 | `docs/inventario/` | Inventarios de paquetes de la tablet, con fecha. |
 | `docs/origen-tabdeck.md` | Copia literal de la especificación original *TabDeck*, como histórico. |
 
