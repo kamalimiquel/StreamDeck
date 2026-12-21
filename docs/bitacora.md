@@ -483,3 +483,22 @@ dumpsys power: mStayOn=false, mScreenOffTimeoutSetting=3600000
 Hizo falta **quitar también** `stay_on_while_plugged_in`: con 7 la pantalla no se apagaba nunca estando
 en el dock, aunque el *timeout* dijera lo contrario. Sin `svc` (en esta ROM lanza bugreport de 30 s): se
 toca con `settings put`. Se despierta tocando o con `input keyevent 224`.
+
+---
+
+## 2026-12-21 — «La tablet no reacciona»: la IP del escritorio había cambiado
+
+Síntoma: el panel se veía en la tablet, pero el indicador decía **sin ordenador** y ningún botón hacía nada.
+El agente estaba `active: true` y con la tablet en el dock (`dock: device`), y recibía `/api/status` cada
+3 s, pero `presses: 0`.
+
+Causa: el lease DHCP del escritorio pasó de `192.168.1.183` a `192.168.1.173`. La pestaña de Lightning
+seguía apuntando a `.183` (muerta: `ip neigh` → `FAILED`), así que la página se pintaba desde caché pero
+sus sondeos de estado y sus pulsaciones no llegaban a ninguna parte.
+
+Arreglo inmediato: `am force-stop acr.browser.lightning` y `am start` con
+`http://192.168.1.173:8770/?t=<token>`. Comprobado: indicador «conectado», y un toque en *Calc* deja
+`presses: 1, action: app.open, id: calc` y abre galculator en el escritorio.
+
+Pendiente de fondo: fijar la dirección (reserva DHCP por MAC `e4:42:a6:10:88:fd` en el router, o IP
+estática en el escritorio). Sin eso, el panel se rompe otra vez en el siguiente cambio de lease.
